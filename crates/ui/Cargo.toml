@@ -1,0 +1,11 @@
+[package]
+name = "ds4-ui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+ds4-core.workspace = true
+cpui.workspace = true
+crossbeam-channel.workspace = true

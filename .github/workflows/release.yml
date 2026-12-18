@@ -1,0 +1,159 @@
+name: Release & GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versão manual opcional (ex.: 0.2.0). Deixe vazio para incrementar automaticamente."
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: release-and-pages
+  cancel-in-progress: false
+
+jobs:
+  release-and-pages:
+    if: "!contains(github.event.head_commit.message, '[skip ci]')"
+    runs-on: macos-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo builds
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run unit tests
+        run: cargo test
+
+      - name: Compute release version and notes
+        id: meta
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          LAST_TAG="$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1 || true)"
+
+          if [[ -n "${INPUT_VERSION}" ]]; then
+            NEXT_VERSION="${INPUT_VERSION#v}"
+          elif [[ -z "${LAST_TAG}" ]]; then
+            NEXT_VERSION="$(awk -F '"' '/^version = "/ { print $2; exit }' Cargo.toml)"
+          else
+            BASE="${LAST_TAG#v}"
+            IFS='.' read -r MAJOR MINOR PATCH <<< "$BASE"
+            NEXT_VERSION="${MAJOR}.${MINOR}.$((PATCH + 1))"
+          fi
+
+          if git rev-parse "v${NEXT_VERSION}" >/dev/null 2>&1; then
+            echo "Tag v${NEXT_VERSION} já existe; incrementando patch..."
+            IFS='.' read -r MAJOR MINOR PATCH <<< "$NEXT_VERSION"
+            NEXT_VERSION="${MAJOR}.${MINOR}.$((PATCH + 1))"
+          fi
+
+          if [[ -z "${LAST_TAG}" ]]; then
+            cat > release-notes.md <<'EOF'
+          - Primeira release pública do **DS4 Inspector** para macOS (Apple Silicon).
+          - Backend HID nativo em Rust (`hidapi` / `IOKit`) com fallback automático para `DS4Tool`.
+          - Bateria real (escala oficial `hid-playstation.c`), previsão de tempo de carregamento, IMU, LED RGB e vibração.
+          - Interface nativa CPUI 0.4 sem barra de título do macOS, com ícone personalizado e tema escuro/claro.
+          EOF
+          else
+            git log "${LAST_TAG}..HEAD" --pretty=format:"- %s (%h)" --no-merges | grep -v "\[skip ci\]" > release-notes.md || true
+            if [[ ! -s release-notes.md ]]; then
+              echo "- Atualização de manutenção e melhorias gerais." > release-notes.md
+            fi
+          fi
+
+          echo "version=${NEXT_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${NEXT_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "arch=$(uname -m)" >> "$GITHUB_OUTPUT"
+          echo "Generated version: v${NEXT_VERSION} (prev: ${LAST_TAG:-none})"
+
+      - name: Update Cargo.toml version
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          version = os.environ["VERSION"]
+          p = Path("Cargo.toml")
+          text = p.read_text(encoding="utf-8")
+          text = re.sub(r'(?m)^version = "[^"]+"', f'version = "{version}"', text, count=1)
+          p.write_text(text, encoding="utf-8")
+          PY
+
+      - name: Package macOS app, DMG, and ZIP
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: ./scripts/package-macos.sh "$VERSION"
+
+      - name: Update CHANGELOG.md and docs/releases.json
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+          ARCH: ${{ steps.meta.outputs.arch }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 scripts/update_release_metadata.py \
+            --version "$VERSION" \
+            --repo "$REPO" \
+            --dmg-name "DS4-Inspector-${VERSION}-macos-${ARCH}.dmg" \
+            --zip-name "DS4-Inspector-${VERSION}-macos-${ARCH}.zip" \
+            --notes-file release-notes.md
+
+      - name: Commit updated changelog, version, and Pages data
+        id: release_commit
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Cargo.toml CHANGELOG.md docs/releases.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(release): ${TAG} [skip ci]"
+            git push origin HEAD:main
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub Release with macOS artifacts
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          target_commitish: ${{ steps.release_commit.outputs.sha }}
+          name: "DS4 Inspector ${{ steps.meta.outputs.tag }}"
+          body_path: release-notes.md
+          generate_release_notes: false
+          files: |
+            dist/*.dmg
+            dist/*.dmg.sha256
+            dist/*.zip
+            dist/*.zip.sha256
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+      - name: Deploy GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

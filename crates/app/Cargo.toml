@@ -1,0 +1,20 @@
+[package]
+name = "ds4-app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "ds4-inspector"
+path = "src/main.rs"
+
+[dependencies]
+ds4-core.workspace = true
+ds4-ui.workspace = true
+anyhow.workspace = true
+cpui.workspace = true
+crossbeam-channel.workspace = true
+
+[target.'cfg(target_vendor = "apple")'.dependencies]
+objc2 = "0.6"

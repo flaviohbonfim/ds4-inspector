@@ -1,0 +1,37 @@
+{
+  "repo": "flaviohbonfim/ds4-inspector",
+  "latest": {
+    "version": "0.1.0",
+    "tag": "v0.1.0",
+    "date": "2026-12-18",
+    "releaseUrl": "https://github.com/flaviohbonfim/ds4-inspector/releases/tag/v0.1.0",
+    "dmgName": "DS4-Inspector-0.1.0-macos-arm64.dmg",
+    "dmgUrl": "https://github.com/flaviohbonfim/ds4-inspector/releases/download/v0.1.0/DS4-Inspector-0.1.0-macos-arm64.dmg",
+    "zipName": "DS4-Inspector-0.1.0-macos-arm64.zip",
+    "zipUrl": "https://github.com/flaviohbonfim/ds4-inspector/releases/download/v0.1.0/DS4-Inspector-0.1.0-macos-arm64.zip",
+    "notes": [
+      "Interface desktop nativa em Rust + CPUI 0.4 com barra de título própria e tema escuro/claro.",
+      "Backend HID nativo (hidapi / IOKit) em modo compartilhado com fallback automático para DS4Tool.",
+      "Bateria oficial (hid-playstation.c) com previsão de tempo de carregamento calibrada em tempo real.",
+      "Diagnóstico completo: analógicos com drift, gatilhos, botões, D-pad, touchpad 2 dedos, IMU, LED RGB e vibração."
+    ]
+  },
+  "releases": [
+    {
+      "version": "0.1.0",
+      "tag": "v0.1.0",
+      "date": "2026-12-18",
+      "releaseUrl": "https://github.com/flaviohbonfim/ds4-inspector/releases/tag/v0.1.0",
+      "dmgName": "DS4-Inspector-0.1.0-macos-arm64.dmg",
+      "dmgUrl": "https://github.com/flaviohbonfim/ds4-inspector/releases/download/v0.1.0/DS4-Inspector-0.1.0-macos-arm64.dmg",
+      "zipName": "DS4-Inspector-0.1.0-macos-arm64.zip",
+      "zipUrl": "https://github.com/flaviohbonfim/ds4-inspector/releases/download/v0.1.0/DS4-Inspector-0.1.0-macos-arm64.zip",
+      "notes": [
+        "Interface desktop nativa em Rust + CPUI 0.4 com barra de título própria e tema escuro/claro.",
+        "Backend HID nativo (hidapi / IOKit) em modo compartilhado com fallback automático para DS4Tool.",
+        "Bateria oficial (hid-playstation.c) com previsão de tempo de carregamento calibrada em tempo real.",
+        "Diagnóstico completo: analógicos com drift, gatilhos, botões, D-pad, touchpad 2 dedos, IMU, LED RGB e vibração."
+      ]
+    }
+  ]
+}

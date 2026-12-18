@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DS4 Inspector — Monitor de Bateria e Diagnóstico do DualShock 4 no macOS</title>
+  <meta name="description" content="Utilitário nativo para macOS em Rust + CPUI para ver bateria real, tempo de carga, analógicos, botões, touchpad, giroscópio, LED e vibração do DualShock 4." />
+  <link rel="icon" type="image/png" href="assets/icon.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <nav>
+    <div class="container nav-inner">
+      <a class="brand" href="#">
+        <img src="assets/icon.png" alt="DS4 Inspector" />
+        <span>DS4 Inspector</span>
+      </a>
+      <div class="nav-links">
+        <a href="#recursos" class="hide-mobile">Recursos</a>
+        <a href="#instalar">Instalação</a>
+        <a href="#compilar" class="hide-mobile">Compilar</a>
+        <a href="#changelog">Changelog</a>
+        <a href="https://github.com/flaviohbonfim/ds4-inspector" target="_blank" rel="noreferrer">GitHub</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <header class="hero">
+      <img class="hero-icon" src="assets/icon.png" alt="Ícone DS4 Inspector" />
+      <div class="pill"><span class="dot"></span><span id="version-badge">v0.1.0 disponível para macOS</span></div>
+      <h1>Seu DualShock 4<br />sob controle no macOS</h1>
+      <p>
+        Veja a porcentagem real de bateria, previsão de carregamento, drift dos analógicos,
+        touchpad, sensores IMU, LED RGB e vibração em uma interface nativa feita em <strong>Rust + CPUI</strong>.
+      </p>
+      <div class="cta-row">
+        <a id="download-dmg" class="btn btn-primary" href="https://github.com/flaviohbonfim/ds4-inspector/releases/latest">
+          Baixar para macOS (.dmg)
+        </a>
+        <a id="download-zip" class="btn btn-secondary" href="https://github.com/flaviohbonfim/ds4-inspector/releases/latest">
+          Baixar .zip
+        </a>
+        <a class="btn btn-secondary" href="https://github.com/flaviohbonfim/ds4-inspector" target="_blank" rel="noreferrer">
+          Ver código-fonte
+        </a>
+      </div>
+      <div class="release-meta" id="release-meta">
+        macOS 13+ · Apple Silicon (arm64) · App open source (MIT)
+      </div>
+
+      <div class="preview-card">
+        <img src="assets/screenshot-charging.jpg" alt="Interface do DS4 Inspector conectado via Bluetooth e carregando" />
+      </div>
+    </header>
+
+    <section id="recursos">
+      <div class="section-label">Recursos</div>
+      <h2>Tudo que o macOS não mostra nativamente</h2>
+      <p class="section-sub">
+        O DS4 Inspector lê os pacotes HID estendidos do controle diretamente em modo compartilhado —
+        sem atrapalhar jogos, emuladores ou a Steam.
+      </p>
+      <div class="grid-3">
+        <article class="card">
+          <h3>Bateria e ETA reais</h3>
+          <p>
+            Usa o mapeamento oficial do kernel Linux (<code>hid-playstation.c</code>), identifica cabo USB,
+            fone P2 e microfone, e estima o tempo restante de carga pela taxa real medida.
+          </p>
+        </article>
+        <article class="card">
+          <h3>HID Nativo em Rust</h3>
+          <p>
+            Conecta via <code>hidapi</code> / <code>IOKit</code> em Bluetooth ou USB com validação CRC-32,
+            ~65 Hz em tempo real e fallback automático para <code>DS4Tool</code> se necessário.
+          </p>
+        </article>
+        <article class="card">
+          <h3>Teste de Drift e Botões</h3>
+          <p>
+            Analógicos L3/R3 com anel de zona morta e classificação de desvio, gatilhos L2/R2,
+            D-pad, botões frontais/sistema e touchpad capacitivo para 2 dedos.
+          </p>
+        </article>
+        <article class="card">
+          <h3>Sensores IMU</h3>
+          <p>
+            Giroscópio (pitch, yaw, roll) e acelerômetro (X, Y, Z em raw e g) com gráfico de inclinação
+            e contadores internos de frame/timestamp.
+          </p>
+        </article>
+        <article class="card">
+          <h3>LED RGB e Vibração</h3>
+          <p>
+            Controle ao vivo a barra de luz com presets e sliders (incluindo pisca) e teste os motores
+            de vibração pesado e leve sem pausar o monitoramento.
+          </p>
+        </article>
+        <article class="card">
+          <h3>Interface Leve e Limpa</h3>
+          <p>
+            Janela sem barra nativa do macOS, barra própria arrastável com apenas o botão de fechar,
+            alternância entre tema escuro e claro e zero dependências pesadas de Electron.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <section id="instalar">
+      <div class="section-label">Instalação</div>
+      <h2>Como liberar o app no macOS (sem assinatura paga)</h2>
+      <p class="section-sub">
+        Como o projeto é open source e gratuito, o app usa assinatura ad-hoc. Após arrastar o
+        <strong>DS4 Inspector.app</strong> para <code>/Applications</code>, escolha uma das opções abaixo para liberar a primeira abertura:
+      </p>
+      <div class="grid-2">
+        <article class="card">
+          <h3>Opção 1 — Pelo Terminal (recomendada)</h3>
+          <p>Remove o atributo de quarentena do Gatekeeper e já abre o aplicativo:</p>
+          <div class="code-wrap">
+            <button class="copy-btn" data-copy="cmd-unlock">Copiar</button>
+            <pre id="cmd-unlock">xattr -dr com.apple.quarantine "/Applications/DS4 Inspector.app"
+open "/Applications/DS4 Inspector.app"</pre>
+          </div>
+        </article>
+        <article class="card">
+          <h3>Opção 2 — Ajustes do Sistema</h3>
+          <ol>
+            <li>Dê duplo clique em <strong>DS4 Inspector.app</strong> e feche o aviso clicando em <strong>OK / Concluído</strong>.</li>
+            <li>Abra <strong>Ajustes do Sistema → Privacidade e Segurança</strong>.</li>
+            <li>Role até <strong>Segurança</strong> e clique em <strong>Abrir Mesmo Assim</strong>.</li>
+            <li>Confirme com senha/Touch ID e clique em <strong>Abrir</strong>.</li>
+          </ol>
+        </article>
+      </div>
+    </section>
+
+    <section id="compilar">
+      <div class="section-label">Código-fonte</div>
+      <h2>Compilar na sua máquina</h2>
+      <p class="section-sub">Requisitos: macOS 13+, Xcode Command Line Tools e Rust 1.89+.</p>
+      <div class="card">
+        <div class="code-wrap" style="margin-top: 0;">
+          <button class="copy-btn" data-copy="cmd-build">Copiar</button>
+          <pre id="cmd-build">git clone https://github.com/flaviohbonfim/ds4-inspector.git
+cd ds4-inspector
+cargo test
+cargo build --release
+./scripts/package-macos.sh</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="changelog">
+      <div class="section-label">Histórico</div>
+      <h2>Changelog</h2>
+      <p class="section-sub">Atualizado automaticamente a cada release publicada na branch <code>main</code>.</p>
+      <div class="changelog-list" id="changelog-list">
+        <article class="card">
+          <div class="release-head">
+            <span class="version-tag">v0.1.0</span>
+            <span class="date-tag">2026-12-18</span>
+          </div>
+          <ul>
+            <li>Primeira versão pública com interface nativa Rust + CPUI 0.4 e HID nativo via Bluetooth/USB.</li>
+            <li>Bateria oficial (<code>hid-playstation.c</code>), previsão de tempo de carga, IMU, LED RGB e vibração.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container">
+    <span>DS4 Inspector · Licença MIT · Feito por Flávio Henrique Bonfim</span>
+    <span>
+      <a href="https://github.com/flaviohbonfim/ds4-inspector/releases">Releases</a> ·
+      <a href="https://github.com/flaviohbonfim/ds4-inspector/blob/main/CHANGELOG.md">CHANGELOG.md</a> ·
+      <a href="https://github.com/flaviohbonfim/ds4-inspector">GitHub</a>
+    </span>
+  </footer>
+
+  <script>
+    document.querySelectorAll('.copy-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const el = document.getElementById(btn.dataset.copy);
+        if (!el) return;
+        navigator.clipboard.writeText(el.textContent.trim()).then(() => {
+          const prev = btn.textContent;
+          btn.textContent = 'Copiado!';
+          setTimeout(() => (btn.textContent = prev), 1400);
+        });
+      });
+    });
+
+    fetch('releases.json', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data || !data.latest) return;
+        const latest = data.latest;
+        document.getElementById('version-badge').textContent = `${latest.tag} disponível para macOS`;
+        const dmgBtn = document.getElementById('download-dmg');
+        const zipBtn = document.getElementById('download-zip');
+        dmgBtn.href = latest.dmgUrl;
+        dmgBtn.textContent = `Baixar ${latest.tag} (.dmg)`;
+        zipBtn.href = latest.zipUrl;
+        document.getElementById('release-meta').textContent =
+          `Última release: ${latest.tag} (${latest.date}) · macOS 13+ Apple Silicon (arm64) · MIT`;
+
+        const list = document.getElementById('changelog-list');
+        if (Array.isArray(data.releases) && data.releases.length > 0) {
+          list.innerHTML = '';
+          for (const rel of data.releases) {
+            const card = document.createElement('article');
+            card.className = 'card';
+            const head = document.createElement('div');
+            head.className = 'release-head';
+            const title = document.createElement('a');
+            title.className = 'version-tag';
+            title.style.textDecoration = 'none';
+            title.href = rel.releaseUrl;
+            title.textContent = rel.tag;
+            const date = document.createElement('span');
+            date.className = 'date-tag';
+            date.textContent = rel.date;
+            head.append(title, date);
+            const ul = document.createElement('ul');
+            for (const line of rel.notes || []) {
+              const li = document.createElement('li');
+              li.textContent = line;
+              ul.append(li);
+            }
+            card.append(head, ul);
+            list.append(card);
+          }
+        }
+      })
+      .catch(() => {});
+  </script>
+</body>
+</html>
