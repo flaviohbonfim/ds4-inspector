@@ -1,11 +1,12 @@
 use cpui::{Scrollbar, Ui};
 
+use crate::i18n::{backend_long_label, conn_label, tr};
 use crate::state::UiState;
 use crate::theme::{AppPalette, RADIUS_CARD, RADIUS_ROW};
 
 pub fn render_device_view(ui: &mut Ui<'_>, state: &UiState, p: &AppPalette) {
+    let lang = state.lang();
     ui.row().w_fill().h_fill().gap(8).children(|ui| {
-        // Metadata card
         ui.column()
             .w(420)
             .bg(p.surface)
@@ -14,26 +15,36 @@ pub fn render_device_view(ui: &mut Ui<'_>, state: &UiState, p: &AppPalette) {
             .p(16)
             .gap(10)
             .children(|ui| {
-                ui.text("INFORMAÇÕES DO DISPOSITIVO")
+                ui.text(tr(lang, "device_section"))
                     .text_size(11.0)
                     .font_bold()
                     .text_color(p.text_dim);
 
                 if let Some(info) = &state.device_info {
-                    info_row(ui, "Modelo", &info.model_name, p);
-                    info_row(ui, "Produto", &info.product, p);
-                    info_row(ui, "Fabricante", &info.manufacturer, p);
-                    info_row(ui, "Vendor ID", &format!("0x{:04X}", info.vendor_id), p);
-                    info_row(ui, "Product ID", &format!("0x{:04X}", info.product_id), p);
+                    info_row(ui, tr(lang, "device_model"), &info.model_name, p);
+                    info_row(ui, tr(lang, "device_product"), &info.product, p);
+                    info_row(ui, tr(lang, "device_manufacturer"), &info.manufacturer, p);
                     info_row(
                         ui,
-                        "Versão / Firmware",
+                        tr(lang, "device_vid"),
+                        &format!("0x{:04X}", info.vendor_id),
+                        p,
+                    );
+                    info_row(
+                        ui,
+                        tr(lang, "device_pid"),
+                        &format!("0x{:04X}", info.product_id),
+                        p,
+                    );
+                    info_row(
+                        ui,
+                        tr(lang, "device_version"),
                         &format!("0x{:04X}", info.version_number),
                         p,
                     );
                     info_row(
                         ui,
-                        "Serial / MAC",
+                        tr(lang, "device_serial"),
                         if info.serial.is_empty() {
                             "—"
                         } else {
@@ -41,22 +52,28 @@ pub fn render_device_view(ui: &mut Ui<'_>, state: &UiState, p: &AppPalette) {
                         },
                         p,
                     );
-                    info_row(ui, "Conexão", info.connection_type.label(), p);
-                    info_row(ui, "Transporte", &info.transport, p);
                     info_row(
                         ui,
-                        "Backend ativo",
-                        info.backend.map(|b| b.label()).unwrap_or("—"),
+                        tr(lang, "device_connection"),
+                        conn_label(lang, info.connection_type),
+                        p,
+                    );
+                    info_row(ui, tr(lang, "device_transport"), &info.transport, p);
+                    info_row(
+                        ui,
+                        tr(lang, "device_backend"),
+                        info.backend
+                            .map(|b| backend_long_label(lang, b))
+                            .unwrap_or("—"),
                         p,
                     );
                 } else {
-                    ui.text("Nenhum dispositivo conectado no momento.")
+                    ui.text(tr(lang, "device_none"))
                         .text_size(12.5)
                         .text_color(p.text_secondary);
                 }
             });
 
-        // Connection / activity log card
         ui.column()
             .w_fill()
             .h_fill()
@@ -66,7 +83,7 @@ pub fn render_device_view(ui: &mut Ui<'_>, state: &UiState, p: &AppPalette) {
             .p(16)
             .gap(10)
             .children(|ui| {
-                ui.text("LOG DE CONEXÃO & TESTES")
+                ui.text(tr(lang, "log_section"))
                     .text_size(11.0)
                     .font_bold()
                     .text_color(p.text_dim);
@@ -78,7 +95,7 @@ pub fn render_device_view(ui: &mut Ui<'_>, state: &UiState, p: &AppPalette) {
                     .gap(4)
                     .children(|ui| {
                         if state.logs.is_empty() {
-                            ui.text("Sem eventos registrados ainda.")
+                            ui.text(tr(lang, "log_empty"))
                                 .text_size(12.0)
                                 .text_color(p.text_dim);
                         } else {

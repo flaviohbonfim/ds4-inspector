@@ -2,6 +2,9 @@ use std::collections::VecDeque;
 
 use ds4_core::{ChargeEta, ChargeEtaEstimator, ConnectionStatus, ControllerState, DeviceInfo, OutputState};
 
+use crate::i18n::Language;
+use crate::settings::AppSettings;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ActiveTab {
     #[default]
@@ -9,21 +12,11 @@ pub enum ActiveTab {
     Sensors,
     Tests,
     Device,
-}
-
-impl ActiveTab {
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::Overview => "Visão Geral",
-            Self::Sensors => "Sensores",
-            Self::Tests => "Testes",
-            Self::Device => "Dispositivo",
-        }
-    }
+    Settings,
 }
 
 pub struct UiState {
-    pub dark_mode: bool,
+    pub settings: AppSettings,
     pub appearance_dirty: bool,
     pub active_tab: ActiveTab,
 
@@ -37,6 +30,9 @@ pub struct UiState {
     pub crc_errors: u64,
     pub charge_eta_estimator: ChargeEtaEstimator,
     pub charge_eta: Option<ChargeEta>,
+    /// Tracks whether a 100%-charge notification was already sent in the current charge cycle.
+    pub notified_full_charge: bool,
+    pub notification_feedback: Option<(bool, String)>,
 
     // LED & Rumble test controls (f32 for smooth CPUI sliders)
     pub led_r: f32,
@@ -54,8 +50,9 @@ pub struct UiState {
 impl Default for UiState {
     fn default() -> Self {
         let def = OutputState::default();
+        let settings = AppSettings::load();
         Self {
-            dark_mode: true,
+            settings,
             appearance_dirty: false,
             active_tab: ActiveTab::Overview,
             status: ConnectionStatus::Searching,
@@ -67,6 +64,8 @@ impl Default for UiState {
             crc_errors: 0,
             charge_eta_estimator: ChargeEtaEstimator::default(),
             charge_eta: None,
+            notified_full_charge: false,
+            notification_feedback: None,
             led_r: f32::from(def.led_red),
             led_g: f32::from(def.led_green),
             led_b: f32::from(def.led_blue),
@@ -81,6 +80,10 @@ impl Default for UiState {
 }
 
 impl UiState {
+    pub fn lang(&self) -> Language {
+        self.settings.language
+    }
+
     pub fn push_log(&mut self, msg: String) {
         if self.logs.len() >= 40 {
             self.logs.pop_front();

@@ -1,9 +1,11 @@
 use cpui::{Color, Rect, Sizing, Ui};
 
+use crate::i18n::tr;
 use crate::state::UiState;
 use crate::theme::{AppPalette, RADIUS_CARD, RADIUS_ROW};
 
 pub fn render_sensors(ui: &mut Ui<'_>, state: &UiState, p: &AppPalette) {
+    let lang = state.lang();
     if !state.has_input {
         ui.column()
             .w_fill()
@@ -14,8 +16,8 @@ pub fn render_sensors(ui: &mut Ui<'_>, state: &UiState, p: &AppPalette) {
             .items_center()
             .justify_center()
             .children(|ui| {
-                ui.empty("Sem dados de IMU")
-                    .description("Conecte o DualShock 4 para visualizar giroscópio e acelerômetro.")
+                ui.empty(tr(lang, "sensors_empty_title"))
+                    .description(tr(lang, "sensors_empty_desc"))
                     .children(|_| {});
             });
         return;
@@ -28,7 +30,6 @@ pub fn render_sensors(ui: &mut Ui<'_>, state: &UiState, p: &AppPalette) {
     let accel_mag = (ax_g * ax_g + ay_g * ay_g + az_g * az_g).sqrt();
 
     ui.row().w_fill().gap(8).children(|ui| {
-        // Gyroscope card
         ui.column()
             .w_fill()
             .bg(p.surface)
@@ -37,19 +38,18 @@ pub fn render_sensors(ui: &mut Ui<'_>, state: &UiState, p: &AppPalette) {
             .p(16)
             .gap(14)
             .children(|ui| {
-                ui.text("GIROSCÓPIO (RAW)")
+                ui.text(tr(lang, "gyro_section"))
                     .text_size(11.0)
                     .font_bold()
                     .text_color(p.text_dim);
                 axis_bar(ui, "Pitch", imu.gyro_pitch, 4000.0, p.accent, p);
                 axis_bar(ui, "Yaw", imu.gyro_yaw, 4000.0, p.success, p);
                 axis_bar(ui, "Roll", imu.gyro_roll, 4000.0, p.warning, p);
-                ui.text("Mova ou gire o controle para testar os 3 eixos de rotação.")
+                ui.text(tr(lang, "gyro_hint"))
                     .text_size(11.5)
                     .text_color(p.text_secondary);
             });
 
-        // Accelerometer card
         ui.column()
             .w_fill()
             .bg(p.surface)
@@ -63,7 +63,7 @@ pub fn render_sensors(ui: &mut Ui<'_>, state: &UiState, p: &AppPalette) {
                     .items_center()
                     .justify_between()
                     .children(|ui| {
-                        ui.text("ACELERÔMETRO (RAW / G)")
+                        ui.text(tr(lang, "accel_section"))
                             .text_size(11.0)
                             .font_bold()
                             .text_color(p.text_dim);
@@ -96,13 +96,12 @@ pub fn render_sensors(ui: &mut Ui<'_>, state: &UiState, p: &AppPalette) {
                     p.ps_cross,
                     p,
                 );
-                ui.text("Em repouso, a magnitude total fica próxima de 1.00 g (gravidade).")
+                ui.text(tr(lang, "accel_hint"))
                     .text_size(11.5)
                     .text_color(p.text_secondary);
             });
     });
 
-    // Visual tilt horizon + raw packet counters
     ui.row().w_fill().gap(8).children(|ui| {
         ui.column()
             .w(280)
@@ -113,7 +112,7 @@ pub fn render_sensors(ui: &mut Ui<'_>, state: &UiState, p: &AppPalette) {
             .gap(10)
             .items_center()
             .children(|ui| {
-                ui.text("INCLINAÇÃO (X / Z)")
+                ui.text(tr(lang, "tilt_section"))
                     .text_size(11.0)
                     .font_bold()
                     .text_color(p.text_dim);
@@ -149,20 +148,20 @@ pub fn render_sensors(ui: &mut Ui<'_>, state: &UiState, p: &AppPalette) {
             .p(16)
             .gap(10)
             .children(|ui| {
-                ui.text("CONTADORES DE REPORT")
+                ui.text(tr(lang, "counters_section"))
                     .text_size(11.0)
                     .font_bold()
                     .text_color(p.text_dim);
                 ui.row().w_fill().gap(10).children(|ui| {
                     stat_tile(
                         ui,
-                        "Timestamp interno",
+                        tr(lang, "counter_timestamp"),
                         &format!("{}", state.controller.timestamp),
                         p,
                     );
                     stat_tile(
                         ui,
-                        "Frame Counter",
+                        tr(lang, "counter_frame"),
                         &format!("{}", state.controller.frame_counter),
                         p,
                     );
@@ -170,7 +169,7 @@ pub fn render_sensors(ui: &mut Ui<'_>, state: &UiState, p: &AppPalette) {
                 ui.row().w_fill().gap(10).children(|ui| {
                     stat_tile(
                         ui,
-                        "Touchpad Packets",
+                        tr(lang, "counter_touch"),
                         &format!(
                             "{} (seq {})",
                             state.controller.touchpad.packet_count,
@@ -178,7 +177,12 @@ pub fn render_sensors(ui: &mut Ui<'_>, state: &UiState, p: &AppPalette) {
                         ),
                         p,
                     );
-                    stat_tile(ui, "Erros CRC-32", &format!("{}", state.crc_errors), p);
+                    stat_tile(
+                        ui,
+                        tr(lang, "counter_crc"),
+                        &format!("{}", state.crc_errors),
+                        p,
+                    );
                 });
             });
     });

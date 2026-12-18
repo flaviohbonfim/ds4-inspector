@@ -724,6 +724,8 @@ dependencies = [
  "cpui",
  "crossbeam-channel",
  "ds4-core",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

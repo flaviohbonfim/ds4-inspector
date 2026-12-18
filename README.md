@@ -5,12 +5,16 @@
 <h1 align="center">DS4 Inspector</h1>
 
 <p align="center">
-  Utilitário nativo para macOS feito em <strong>Rust + CPUI</strong> para monitorar bateria, carregamento, analógicos, botões, touchpad, IMU, LED e vibração do <strong>DualShock 4</strong> via Bluetooth ou USB.
+  <strong>English</strong> · <a href="README.pt-BR.md">Português (BR)</a> · <a href="README.es.md">Español</a>
+</p>
+
+<p align="center">
+  Native macOS utility built in <strong>Rust + CPUI</strong> to monitor <strong>DualShock 4</strong> battery, charging ETA, sticks, buttons, touchpad, IMU sensors, RGB light bar, and rumble over Bluetooth or USB.
 </p>
 
 <p align="center">
   <a href="https://flaviohbonfim.github.io/ds4-inspector/">
-    <img src="https://img.shields.io/badge/Site-GitHub%20Pages-256FE5?style=flat-square&logo=github" alt="Site" />
+    <img src="https://img.shields.io/badge/Website-GitHub%20Pages-256FE5?style=flat-square&logo=github" alt="Website" />
   </a>
   <a href="https://github.com/flaviohbonfim/ds4-inspector/releases/latest">
     <img src="https://img.shields.io/github/v/release/flaviohbonfim/ds4-inspector?style=flat-square&color=4ADE80&label=Release" alt="Latest Release" />
@@ -27,136 +31,139 @@
 ## Screenshots
 
 <p align="center">
-  <img src="docs/assets/screenshot-charging.jpg" alt="DS4 Inspector carregando via cabo USB" width="100%" />
+  <img src="docs/assets/screenshot-charging.jpg" alt="DS4 Inspector charging over USB cable" width="100%" />
   <br />
-  <sub><em>Modo escuro sem barra de título nativa — DualShock 4 V2 conectado via Bluetooth com cabo de carga ligado.</em></sub>
+  <sub><em>Frameless dark UI — DualShock 4 V2 connected via Bluetooth with USB charging cable attached.</em></sub>
 </p>
 
 <p align="center">
-  <img src="docs/assets/screenshot-wireless.jpg" alt="DS4 Inspector na bateria" width="100%" />
+  <img src="docs/assets/screenshot-wireless.jpg" alt="DS4 Inspector running on battery" width="100%" />
   <br />
-  <sub><em>Leitura em tempo real na bateria interna, com telemetria (~65 Hz), analógicos, botões e touchpad.</em></sub>
+  <sub><em>Live wireless telemetry (~65 Hz), analog sticks, face buttons, and 2-finger touchpad.</em></sub>
 </p>
 
 ---
 
-## Funcionalidades
+## Features
 
-- **Bateria e carregamento reais no macOS:** lê o report HID estendido do DualShock 4 mesmo quando o macOS não mostra a porcentagem nos Ajustes de Bluetooth. Usa o mapeamento oficial do driver `hid-playstation.c` do kernel Linux (`0..=9` → ponto médio da faixa de 10%, `10`/`11` → `100%`, `14`/`15` → erro de carga).
-- **Previsão de tempo de carregamento:** estima o tempo restante usando base típica (~12 min por degrau de 10%) e se calibra automaticamente pela taxa real medida quando o nível sobe durante a sessão.
-- **HID nativo em Rust (`hidapi` / `IOKit`):** abre o controle em modo compartilhado (não bloqueia jogos nem a Steam), com validação **CRC-32** no Bluetooth e fallback automático para `DS4Tool` se necessário.
-- **Diagnóstico completo:**
-  - **Visão Geral:** bateria, cabo USB, fone P2, microfone, taxa (`Hz`), pacotes, erros CRC, gatilhos `L2`/`R2`, analógicos `L3`/`R3` com zona morta e detecção de *drift*, D-pad, botões frontais/sistema e touchpad (2 dedos).
-  - **Sensores (IMU):** giroscópio (`pitch`, `yaw`, `roll`), acelerômetro (`X`, `Y`, `Z` em raw e `g`), indicador visual de inclinação e contadores de pacote.
-  - **Testes:** controle da barra de luz RGB (presets, sliders, piscar) e motores de vibração (pesado/leve, pulsos rápidos, contínuo e parada).
-  - **Dispositivo:** `VID`/`PID`, firmware, serial/MAC, transporte, backend ativo e log de eventos.
-- **Interface minimalista:** janela sem barra nativa do macOS, barra própria arrastável com botão único de fechar e alternância entre tema escuro e claro.
+- **Real battery & charging status on macOS:** reads the DualShock 4 extended HID report directly even when macOS hides battery info in Bluetooth settings. Uses the official Linux kernel `hid-playstation.c` mapping (`0..=9` → 10% bucket midpoint, `10`/`11` → `100%`, `14`/`15` → charge error).
+- **Charging ETA estimator:** starts with a typical DualShock 4 baseline (~12 min per 10% step) and automatically calibrates to the measured charge rate once the battery steps up during a session.
+- **100% full-charge notification:** sends a native macOS notification once per charge cycle when charging completes (level `11`, or optionally level `10/10`), with a **Test notification** button in Settings.
+- **Multi-language UI:** **English** (default), **Português (BR)**, and **Español** — switch live in **Settings** with automatic persistence.
+- **Native Rust HID (`hidapi` / `IOKit`):** opens the controller in shared mode (never blocks games or Steam), validates Bluetooth **CRC-32**, and falls back to `DS4Tool` automatically if native HID cannot open the device.
+- **Complete diagnostics:**
+  - **Overview:** battery, charging ETA, USB cable, headphones/mic jack, telemetry (`Hz`, packets, CRC errors), `L2`/`R2` triggers, `L3`/`R3` sticks with deadzone ring and drift detection, D-pad, face/system buttons, and 2-finger touchpad.
+  - **Sensors (IMU):** live gyroscope (`pitch`, `yaw`, `roll`), accelerometer (`X`, `Y`, `Z` in raw & `g`), tilt horizon, and report counters.
+  - **Tests:** RGB light bar (presets, sliders, flash) and dual rumble motors (heavy/light, timed pulses, continuous, stop).
+  - **Device:** `VID`/`PID`, firmware, serial/MAC, transport, active backend, and connection log.
+  - **Settings:** language, dark/light theme, full-charge notifications, and persistent config file.
+- **Minimal frameless window:** custom draggable title bar with a single close button and custom macOS icon.
 
 ---
 
-## Baixar e instalar (macOS)
+## Download & Install (macOS)
 
-1. Acesse a [**página oficial**](https://flaviohbonfim.github.io/ds4-inspector/) ou [**Releases no GitHub**](https://github.com/flaviohbonfim/ds4-inspector/releases/latest).
-2. Baixe o arquivo `DS4-Inspector-<versão>-macos-arm64.dmg` (ou `.zip`).
-3. Arraste **`DS4 Inspector.app`** para a pasta **Aplicativos (`/Applications`)**.
+1. Open the [**official website**](https://flaviohbonfim.github.io/ds4-inspector/) or [**GitHub Releases**](https://github.com/flaviohbonfim/ds4-inspector/releases/latest).
+2. Download `DS4-Inspector-<version>-macos-arm64.dmg` (or `.zip`).
+3. Drag **`DS4 Inspector.app`** into **Applications (`/Applications`)**.
 
-### Como liberar o app (não assinado pela Apple)
+### Unlocking the unsigned app (macOS Gatekeeper)
 
-Como o **DS4 Inspector** é um app open source gratuito **sem assinatura paga de desenvolvedor Apple** (assinado apenas em modo *ad-hoc*), o macOS Gatekeeper pode exibir um aviso na primeira abertura dizendo que não é possível verificar o desenvolvedor ou que o app está danificado.
+Because **DS4 Inspector** is a free open-source app **without a paid Apple Developer certificate** (ad-hoc signed only), macOS Gatekeeper may block it on first launch.
 
-Você pode liberar de **duas formas**:
+You can allow it in **two ways**:
 
-#### Opção 1 — Pelo Terminal (mais rápida)
+#### Option 1 — Terminal (fastest)
 
-Após copiar o app para `/Applications`, abra o Terminal e rode:
+After moving the app to `/Applications`, run:
 
 ```bash
 xattr -dr com.apple.quarantine "/Applications/DS4 Inspector.app"
 open "/Applications/DS4 Inspector.app"
 ```
 
-*(Se preferir deixar na pasta Downloads ou Desktop, troque o caminho pelo local onde o `.app` está.)*
+*(If you kept it in `Downloads` or `Desktop`, adjust the path accordingly.)*
 
-#### Opção 2 — Pela tela de Ajustes do Sistema
+#### Option 2 — System Settings
 
-1. Tente abrir o **`DS4 Inspector.app`** normalmente (dê duplo clique). Quando o aviso do macOS aparecer, clique em **OK** / **Concluído** (não clique em "Mover para o Lixo").
-2. Abra **Ajustes do Sistema** (*System Settings*) → **Privacidade e Segurança** (*Privacy & Security*).
-3. Role até a seção **Segurança** (*Security*).
-4. Você verá a mensagem: *"`DS4 Inspector.app` foi bloqueado porque não é de um desenvolvedor identificado."* Clique em **Abrir Mesmo Assim** (*Open Anyway*).
-5. Confirme com sua senha ou Touch ID e clique em **Abrir** (*Open*).
+1. Double-click **`DS4 Inspector.app`**. When macOS displays the warning, click **OK** / **Done** (do not move it to Trash).
+2. Open **System Settings** → **Privacy & Security**.
+3. Scroll down to the **Security** section.
+4. Click **Open Anyway** next to the `DS4 Inspector.app` message.
+5. Confirm with your password or Touch ID and click **Open**.
 
-> **Dica (macOS mais antigo):** você também pode segurar `Control` + clicar no app → **Abrir** → **Abrir**.
+> **Older macOS tip:** hold `Control` + click the app → **Open** → **Open**.
 
 ---
 
-## Como compilar na sua máquina
+## Build from Source
 
-### Requisitos
+### Requirements
 
-- **macOS 13+** (Apple Silicon ou Intel)
+- **macOS 13+** (Apple Silicon or Intel)
 - **Xcode Command Line Tools** (`xcode-select --install`)
 - **Rust 1.89+** (`curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`)
 
-### Passo a passo
+### Commands
 
 ```bash
 git clone https://github.com/flaviohbonfim/ds4-inspector.git
 cd ds4-inspector
 
-# Executar testes unitários
+# Run unit tests
 cargo test
 
-# Teste rápido de leitura pelo terminal (com o DualShock 4 conectado)
+# Quick terminal probe (with DualShock 4 connected)
 cargo run -- --probe
 
-# Compilar e abrir a interface em modo release
+# Build and launch release app
 cargo build --release
 ./target/release/ds4-inspector
 ```
 
-### Gerar o `.app`, `.dmg` e `.zip` localmente
+### Package `.app`, `.dmg`, and `.zip` locally
 
 ```bash
 ./scripts/package-macos.sh
 ```
 
-Os arquivos gerados ficam em `dist/`:
+Artifacts are saved under `dist/`:
 - `DS4 Inspector.app`
-- `DS4-Inspector-<versão>-macos-arm64.dmg` (+ `.sha256`)
-- `DS4-Inspector-<versão>-macos-arm64.zip` (+ `.sha256`)
+- `DS4-Inspector-<version>-macos-arm64.dmg` (+ `.sha256`)
+- `DS4-Inspector-<version>-macos-arm64.zip` (+ `.sha256`)
 
 ---
 
-## Estrutura do projeto
+## Project Structure
 
 ```text
 ds4-inspector/
 ├── crates/
-│   ├── core/        # Protocolo DS4 (USB/BT + CRC-32), HID nativo, fallback DS4Tool, ETA e diagnósticos
-│   ├── ui/          # Interface CPUI 0.4, barra de título customizada, tema escuro/claro e abas
-│   └── app/         # Entrypoint binário, flag --probe e integração de ícone no Dock macOS
-├── assets/          # Ícones PNG e DS4Inspector.icns
-├── docs/            # Site do GitHub Pages + screenshots + releases.json
-├── scripts/         # Empacotamento macOS e atualização automática de changelog/site
-└── .github/         # GitHub Actions (build, release, changelog e deploy Pages)
+│   ├── core/        # DS4 USB/BT protocol + CRC-32, native HID, DS4Tool fallback, ETA & diagnostics
+│   ├── ui/          # CPUI 0.4 UI, custom title bar, i18n (locales/*.json), Settings & macOS alerts
+│   └── app/         # Binary entrypoint, --probe flag & macOS Dock icon helper
+├── assets/          # PNG icons and DS4Inspector.icns
+├── docs/            # Multilingual GitHub Pages site + screenshots + releases.json
+├── scripts/         # macOS packaging & automated release metadata scripts
+└── .github/         # GitHub Actions (test, build, release, changelog & Pages deploy)
 ```
 
 ---
 
-## Changelog e Releases
+## Changelog & Releases
 
-- Veja todas as mudanças em [CHANGELOG.md](CHANGELOG.md).
-- Baixe versões anteriores em [GitHub Releases](https://github.com/flaviohbonfim/ds4-inspector/releases).
-- A cada push na branch `main`, o GitHub Actions compila uma nova versão macOS, publica a Release com `.dmg`/`.zip`/`.sha256`, atualiza o `CHANGELOG.md` e republica o site no GitHub Pages automaticamente.
-
----
-
-## Notas sobre a bateria do DualShock 4
-
-O DualShock 4 **não expõe** voltagem (`mV`) nem corrente de carga (`mA`) via HID — apenas um nível bruto de `0` a `10` (e `11` quando a carga termina no cabo). Ao desconectar o carregador, é normal o valor cair 1 degrau (ex.: `8` → `7`) porque a tensão estabiliza sem a corrente externa.
+- See [CHANGELOG.md](CHANGELOG.md) for all changes.
+- Download past versions on [GitHub Releases](https://github.com/flaviohbonfim/ds4-inspector/releases).
+- Every push to `main` triggers GitHub Actions to run tests, package macOS `arm64`, publish a new GitHub Release, update `CHANGELOG.md`, and redeploy GitHub Pages.
 
 ---
 
-## Licença
+## Battery Reading Note
 
-Distribuído sob a licença **MIT**.
+The DualShock 4 does **not** expose raw battery voltage (`mV`) or charge current (`mA`) over HID — only a discrete level `0..=10` (and `11` when fully charged on USB). Unplugging the cable can normally drop the reading by 1 step (e.g., `8` → `7`) once charger voltage stabilizes.
+
+---
+
+## License
+
+Licensed under the **MIT License**.

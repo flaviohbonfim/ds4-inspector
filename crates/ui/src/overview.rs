@@ -1,21 +1,24 @@
 use cpui::{Color, Font, FontKind, Rect, Sizing, Tone, Ui};
 use ds4_core::{
-    ConnectionStatus, DriftStatus, TOUCHPAD_HEIGHT, TOUCHPAD_WIDTH, battery_scale_note,
-    classify_drift, stick_deviation_pct,
+    ConnectionStatus, DriftStatus, TOUCHPAD_HEIGHT, TOUCHPAD_WIDTH, classify_drift,
+    stick_deviation_pct,
 };
 
+use crate::i18n::{
+    Language, battery_scale_label, battery_status_label, conn_label, dpad_label, drift_label,
+    eta_label, tr, tr_fmt,
+};
 use crate::state::UiState;
 use crate::theme::{AppPalette, RADIUS_CARD, RADIUS_PILL, RADIUS_ROW};
 
 pub fn render_overview(ui: &mut Ui<'_>, state: &UiState, p: &AppPalette) {
+    let lang = state.lang();
     if !state.has_input {
         let desc = match &state.status {
-            ConnectionStatus::Searching => {
-                "Tentando abrir via HID nativo (Rust / IOKit) com fallback automático para DS4Tool..."
-            }
+            ConnectionStatus::Searching => tr(lang, "empty_searching_desc"),
             ConnectionStatus::Error { message } => message.as_str(),
             ConnectionStatus::Disconnected { reason } => reason.as_str(),
-            ConnectionStatus::Connected => "Aguardando primeiro pacote de dados do controle...",
+            ConnectionStatus::Connected => tr(lang, "empty_waiting_packet"),
         };
         ui.column()
             .w_fill()
@@ -27,33 +30,31 @@ pub fn render_overview(ui: &mut Ui<'_>, state: &UiState, p: &AppPalette) {
             .justify_center()
             .p(28)
             .children(|ui| {
-                ui.empty("Nenhum DualShock 4 lido ainda")
+                ui.empty(tr(lang, "empty_no_controller"))
                     .description(desc)
                     .children(|_| {});
             });
         return;
     }
 
-    // Top summary row: Battery card + Telemetry card
     ui.row().w_fill().gap(8).children(|ui| {
-        render_battery_card(ui, state, p);
-        render_telemetry_card(ui, state, p);
+        render_battery_card(ui, state, lang, p);
+        render_telemetry_card(ui, state, lang, p);
     });
 
-    // Main live visualizer: triggers + sticks + buttons + touchpad
     ui.row().w_fill().h_fill().gap(8).children(|ui| {
-        render_sticks_and_triggers_card(ui, state, p);
-        render_buttons_and_touchpad_card(ui, state, p);
+        render_sticks_and_triggers_card(ui, state, lang, p);
+        render_buttons_and_touchpad_card(ui, state, lang, p);
     });
 }
 
-fn render_battery_card(ui: &mut Ui<'_>, state: &UiState, p: &AppPalette) {
+fn render_battery_card(ui: &mut Ui<'_>, state: &UiState, lang: Language, p: &AppPalette) {
     let bat = state.controller.battery;
     let pct = bat.percentage();
-    let accent = if bat.cable_connected {
-        p.success
-    } else if bat.is_low() {
+    let accent = if bat.is_charge_error() || bat.is_low() {
         p.danger
+    } else if bat.cable_connected {
+        p.success
     } else if pct <= 45 {
         p.warning
     } else {
@@ -73,17 +74,19 @@ fn render_battery_card(ui: &mut Ui<'_>, state: &UiState, p: &AppPalette) {
                 .items_center()
                 .justify_between()
                 .children(|ui| {
-                    ui.text("BATERIA")
+                    ui.text(tr(lang, "battery_section"))
                         .text_size(11.0)
                         .font_bold()
                         .text_color(p.text_dim);
-                    ui.badge(bat.status_label()).tone(if bat.cable_connected {
-                        Tone::Success
-                    } else if bat.is_low() {
-                        Tone::Danger
-                    } else {
-                        Tone::Neutral
-                    });
+                    ui.badge(battery_status_label(lang, bat)).tone(
+                        if bat.is_charge_error() || bat.is_low() {
+                            Tone::Danger
+                        } else if bat.cable_connected {
+                            Tone::Success
+                        } else {
+                            Tone::Neutral
+                        },
+                    );
                 });
 
             ui.row().items_end().gap(10).children(|ui| {
@@ -93,31 +96,28 @@ fn render_battery_card(ui: &mut Ui<'_>, state: &UiState, p: &AppPalette) {
                     .text_color(accent);
                 ui.column().pb(5).gap(1).children(|ui| {
                     let power_src = if bat.cable_connected {
-                        "Cabo USB conectado (carregando)"
+                        tr(lang, "battery_usb_connected")
                     } else {
-                        "Usando apenas a bateria interna"
+                        tr(lang, "battery_internal")
                     };
                     ui.text(power_src)
                         .text_size(12.0)
                         .text_color(p.text_primary);
-                    ui.text(battery_scale_note(bat.level, bat.cable_connected))
+                    ui.text(battery_scale_label(lang, bat.level, bat.cable_connected))
                         .text_size(11.0)
                         .text_color(p.text_secondary);
                 });
             });
 
-            // Smooth battery gauge bar
             ui.canvas(Sizing::Grow(1.0), 14).paint(|painter| {
                 let (w, h) = painter.size();
                 painter.rounded(Rect::new(0.0, 0.0, w, h), h * 0.5, p.surface_inset);
-                let fill_w =
-                    (w * (f32::from(pct) / 100.0)).max(if pct > 0 { 10.0 } else { 0.0 });
+                let fill_w = (w * (f32::from(pct) / 100.0)).max(if pct > 0 { 10.0 } else { 0.0 });
                 if fill_w > 0.0 {
                     painter.rounded(Rect::new(0.0, 0.0, fill_w, h), h * 0.5, accent);
                 }
             });
 
-            // Peripheral jacks & charging ETA
             ui.row()
                 .w_fill()
                 .items_center()
@@ -128,22 +128,32 @@ fn render_battery_card(ui: &mut Ui<'_>, state: &UiState, p: &AppPalette) {
                         let hp_color = if bat.headphones { p.success } else { p.text_dim };
                         let mic_color = if bat.microphone { p.success } else { p.text_dim };
                         ui.text(format!(
-                            "Fone P2: {}",
-                            if bat.headphones { "Conectado" } else { "Não" }
+                            "{}: {}",
+                            tr(lang, "battery_headphones"),
+                            if bat.headphones {
+                                tr(lang, "yes")
+                            } else {
+                                tr(lang, "no")
+                            }
                         ))
                         .text_size(11.5)
                         .text_color(hp_color);
                         ui.text("·").text_size(11.5).text_color(p.text_dim);
                         ui.text(format!(
-                            "Microfone: {}",
-                            if bat.microphone { "Conectado" } else { "Não" }
+                            "{}: {}",
+                            tr(lang, "battery_microphone"),
+                            if bat.microphone {
+                                tr(lang, "yes")
+                            } else {
+                                tr(lang, "no")
+                            }
                         ))
                         .text_size(11.5)
                         .text_color(mic_color);
                     });
 
                     if let Some(eta) = state.charge_eta {
-                        ui.text(eta.label())
+                        ui.text(eta_label(lang, eta))
                             .text_size(11.5)
                             .font_medium()
                             .text_color(accent);
@@ -152,11 +162,11 @@ fn render_battery_card(ui: &mut Ui<'_>, state: &UiState, p: &AppPalette) {
         });
 }
 
-fn render_telemetry_card(ui: &mut Ui<'_>, state: &UiState, p: &AppPalette) {
-    let conn_label = state
+fn render_telemetry_card(ui: &mut Ui<'_>, state: &UiState, lang: Language, p: &AppPalette) {
+    let conn_txt = state
         .device_info
         .as_ref()
-        .map(|d| d.connection_type.label())
+        .map(|d| conn_label(lang, d.connection_type))
         .unwrap_or("—");
     let serial = state
         .device_info
@@ -178,7 +188,7 @@ fn render_telemetry_card(ui: &mut Ui<'_>, state: &UiState, p: &AppPalette) {
         .p(16)
         .gap(10)
         .children(|ui| {
-            ui.text("TELEMETRIA")
+            ui.text(tr(lang, "telemetry_section"))
                 .text_size(11.0)
                 .font_bold()
                 .text_color(p.text_dim);
@@ -186,14 +196,14 @@ fn render_telemetry_card(ui: &mut Ui<'_>, state: &UiState, p: &AppPalette) {
             ui.row().w_fill().gap(10).children(|ui| {
                 metric_box(
                     ui,
-                    "Taxa",
+                    tr(lang, "telemetry_rate"),
                     &format!("{:.0} Hz", state.packet_rate_hz),
                     p.accent,
                     p,
                 );
                 metric_box(
                     ui,
-                    "Pacotes",
+                    tr(lang, "telemetry_packets"),
                     &format!("{}", state.total_packets),
                     p.text_primary,
                     p,
@@ -201,10 +211,10 @@ fn render_telemetry_card(ui: &mut Ui<'_>, state: &UiState, p: &AppPalette) {
             });
 
             ui.row().w_fill().gap(10).children(|ui| {
-                metric_box(ui, "Transporte", conn_label, p.text_primary, p);
+                metric_box(ui, tr(lang, "telemetry_transport"), conn_txt, p.text_primary, p);
                 metric_box(
                     ui,
-                    "Erros CRC",
+                    tr(lang, "telemetry_crc"),
                     &format!("{}", state.crc_errors),
                     if state.crc_errors > 0 {
                         p.warning
@@ -215,7 +225,7 @@ fn render_telemetry_card(ui: &mut Ui<'_>, state: &UiState, p: &AppPalette) {
                 );
             });
 
-            ui.text(format!("Serial/MAC: {serial}"))
+            ui.text(format!("{}: {serial}", tr(lang, "telemetry_serial")))
                 .text_size(11.0)
                 .text_color(p.text_secondary);
         });
@@ -239,7 +249,12 @@ fn metric_box(ui: &mut Ui<'_>, label: &str, value: &str, value_color: Color, p: 
         });
 }
 
-fn render_sticks_and_triggers_card(ui: &mut Ui<'_>, state: &UiState, p: &AppPalette) {
+fn render_sticks_and_triggers_card(
+    ui: &mut Ui<'_>,
+    state: &UiState,
+    lang: Language,
+    p: &AppPalette,
+) {
     let c = &state.controller;
     let l_dev = stick_deviation_pct(c.left_stick);
     let r_dev = stick_deviation_pct(c.right_stick);
@@ -255,18 +270,16 @@ fn render_sticks_and_triggers_card(ui: &mut Ui<'_>, state: &UiState, p: &AppPale
         .p(16)
         .gap(14)
         .children(|ui| {
-            ui.text("GATILHOS & ANALÓGICOS")
+            ui.text(tr(lang, "sticks_section"))
                 .text_size(11.0)
                 .font_bold()
                 .text_color(p.text_dim);
 
-            // Shoulders & analog trigger bars
             ui.row().w_fill().gap(12).children(|ui| {
                 trigger_bar(ui, "L1", "L2", c.buttons.l1, c.l2_trigger, p);
                 trigger_bar(ui, "R1", "R2", c.buttons.r1, c.r2_trigger, p);
             });
 
-            // Dual analog stick visualizers
             ui.row()
                 .w_fill()
                 .justify_between()
@@ -274,32 +287,33 @@ fn render_sticks_and_triggers_card(ui: &mut Ui<'_>, state: &UiState, p: &AppPale
                 .children(|ui| {
                     stick_widget(
                         ui,
-                        "Analógico Esquerdo (L3)",
+                        tr(lang, "stick_left"),
                         c.left_stick.x,
                         c.left_stick.y,
                         c.buttons.l3,
                         l_dev,
                         l_drift,
+                        lang,
                         p,
                     );
                     stick_widget(
                         ui,
-                        "Analógico Direito (R3)",
+                        tr(lang, "stick_right"),
                         c.right_stick.x,
                         c.right_stick.y,
                         c.buttons.r3,
                         r_dev,
                         r_drift,
+                        lang,
                         p,
                     );
                 });
 
-            // Currently pressed summary
             let pressed = c.buttons.pressed_names();
             let pressed_text = if pressed.is_empty() {
-                "Nenhum botão pressionado".to_string()
+                tr(lang, "pressed_none").to_string()
             } else {
-                format!("Pressionados: {}", pressed.join(" + "))
+                tr_fmt(lang, "pressed_prefix", &[("list", pressed.join(" + "))])
             };
             ui.row()
                 .w_fill()
@@ -391,6 +405,7 @@ fn stick_widget(
     clicked: bool,
     dev_pct: f32,
     drift: DriftStatus,
+    lang: Language,
     p: &AppPalette,
 ) {
     let nx = (f32::from(x) - 127.5) / 127.5;
@@ -414,7 +429,6 @@ fn stick_widget(
             let cy = h * 0.44;
             let r = w.min(h) * 0.37;
 
-            // Outer circular well
             painter.rounded(
                 Rect::new(cx - r, cy - r, r * 2.0, r * 2.0),
                 r,
@@ -426,20 +440,14 @@ fn stick_widget(
                 if clicked { 3.0 } else { 1.5 },
                 if clicked { p.accent } else { p.border_strong },
             );
-
-            // Deadzone ring (~5%)
             painter.circle((cx, cy), r * 0.08, 1.0, p.border_strong);
-
-            // Crosshair
             painter.line((cx - r + 6.0, cy), (cx + r - 6.0, cy), 1.0, p.border);
             painter.line((cx, cy - r + 6.0), (cx, cy + r - 6.0), 1.0, p.border);
 
-            // Vector from center to knob
             let dot_x = cx + nx * (r - 11.0);
             let dot_y = cy + ny * (r - 11.0);
             painter.line((cx, cy), (dot_x, dot_y), 2.0, p.accent.alpha(0.65));
 
-            // Stick knob
             let knob_r = if clicked { 11.5 } else { 9.0 };
             let knob_color = if clicked { p.success } else { p.accent };
             painter.rounded(
@@ -454,15 +462,24 @@ fn stick_widget(
         });
 
         ui.row().items_center().gap(6).children(|ui| {
-            ui.text(format!("desvio {dev_pct:.1}%"))
-                .text_size(11.0)
-                .text_color(p.text_secondary);
-            ui.badge(drift.label()).tone(drift_tone);
+            ui.text(tr_fmt(
+                lang,
+                "stick_deviation",
+                &[("pct", format!("{dev_pct:.1}"))],
+            ))
+            .text_size(11.0)
+            .text_color(p.text_secondary);
+            ui.badge(drift_label(lang, drift)).tone(drift_tone);
         });
     });
 }
 
-fn render_buttons_and_touchpad_card(ui: &mut Ui<'_>, state: &UiState, p: &AppPalette) {
+fn render_buttons_and_touchpad_card(
+    ui: &mut Ui<'_>,
+    state: &UiState,
+    lang: Language,
+    p: &AppPalette,
+) {
     let c = &state.controller;
     let b = c.buttons;
 
@@ -475,21 +492,19 @@ fn render_buttons_and_touchpad_card(ui: &mut Ui<'_>, state: &UiState, p: &AppPal
         .p(16)
         .gap(14)
         .children(|ui| {
-            ui.text("BOTÕES, D-PAD & TOUCHPAD")
+            ui.text(tr(lang, "buttons_section"))
                 .text_size(11.0)
                 .font_bold()
                 .text_color(p.text_dim);
 
-            // D-Pad & Face buttons side by side
             ui.row()
                 .w_fill()
                 .items_center()
                 .justify_between()
                 .gap(12)
                 .children(|ui| {
-                    // D-Pad 3x3 grid
                     ui.column().items_center().gap(4).children(|ui| {
-                        ui.text("D-Pad")
+                        ui.text(tr(lang, "dpad_title"))
                             .text_size(11.0)
                             .text_color(p.text_secondary);
                         ui.row().gap(4).children(|ui| {
@@ -507,12 +522,13 @@ fn render_buttons_and_touchpad_card(ui: &mut Ui<'_>, state: &UiState, p: &AppPal
                             key_cap(ui, "↓", c.dpad.down(), p.accent, p);
                             dpad_spacer(ui);
                         });
-                        ui.text(c.dpad.label()).text_size(10.5).text_color(p.text_dim);
+                        ui.text(dpad_label(lang, c.dpad))
+                            .text_size(10.5)
+                            .text_color(p.text_dim);
                     });
 
-                    // Center buttons
                     ui.column().items_center().gap(6).children(|ui| {
-                        ui.text("Sistema")
+                        ui.text(tr(lang, "system_title"))
                             .text_size(11.0)
                             .text_color(p.text_secondary);
                         ui.row().gap(6).children(|ui| {
@@ -523,9 +539,8 @@ fn render_buttons_and_touchpad_card(ui: &mut Ui<'_>, state: &UiState, p: &AppPal
                         pill_btn(ui, "Touch Click", b.touchpad_click, p.accent, p);
                     });
 
-                    // Face buttons diamond
                     ui.column().items_center().gap(4).children(|ui| {
-                        ui.text("Ações")
+                        ui.text(tr(lang, "face_title"))
                             .text_size(11.0)
                             .text_color(p.text_secondary);
                         ui.row().gap(4).children(|ui| {
@@ -543,25 +558,26 @@ fn render_buttons_and_touchpad_card(ui: &mut Ui<'_>, state: &UiState, p: &AppPal
                             face_btn(ui, "×", b.cross, p.ps_cross, p);
                             dpad_spacer(ui);
                         });
-                        ui.text("Face").text_size(10.5).text_color(p.text_dim);
+                        ui.text(tr(lang, "face_label"))
+                            .text_size(10.5)
+                            .text_color(p.text_dim);
                     });
                 });
 
-            // Capacitive Touchpad live area
             ui.column().w_fill().gap(6).children(|ui| {
                 ui.row()
                     .w_fill()
                     .items_center()
                     .justify_between()
                     .children(|ui| {
-                        ui.text("Touchpad (2 dedos)")
+                        ui.text(tr(lang, "touchpad_title"))
                             .text_size(11.5)
                             .font_bold()
                             .text_color(p.text_secondary);
                         let t0 = c.touchpad.touch0;
                         let t1 = c.touchpad.touch1;
                         let info = match (t0.active, t1.active) {
-                            (false, false) => "Inativo".to_string(),
+                            (false, false) => tr(lang, "touchpad_inactive").to_string(),
                             (true, false) => format!("T0 ({}, {})", t0.x, t0.y),
                             (false, true) => format!("T1 ({}, {})", t1.x, t1.y),
                             (true, true) => {
@@ -574,17 +590,12 @@ fn render_buttons_and_touchpad_card(ui: &mut Ui<'_>, state: &UiState, p: &AppPal
                 ui.canvas(Sizing::Grow(1.0), 148).paint(|painter| {
                     let (w, h) = painter.size();
                     let clicked = b.touchpad_click;
-                    painter.rounded(
-                        Rect::new(0.0, 0.0, w, h),
-                        10.0,
-                        if clicked {
-                            p.accent_soft
-                        } else {
-                            p.surface_inset
-                        },
-                    );
-
-                    // Subtle grid
+                    let bg = if clicked {
+                        p.accent_soft
+                    } else {
+                        p.surface_inset
+                    };
+                    painter.rounded(Rect::new(0.0, 0.0, w, h), 10.0, bg);
                     painter.line((w * 0.5, 8.0), (w * 0.5, h - 8.0), 1.0, p.border);
                     painter.line((8.0, h * 0.5), (w - 8.0, h * 0.5), 1.0, p.border);
 
@@ -604,13 +615,8 @@ fn render_buttons_and_touchpad_card(ui: &mut Ui<'_>, state: &UiState, p: &AppPal
                     }
 
                     if !c.touchpad.touch0.active && !c.touchpad.touch1.active {
-                        let msg = "Toque no touchpad do controle";
+                        let msg = tr(lang, "touchpad_hint");
                         let tw = painter.measure(font, msg);
-                        let bg = if clicked {
-                            p.accent_soft
-                        } else {
-                            p.surface_inset
-                        };
                         let tx = (w - tw) * 0.5;
                         let ty = h * 0.5 - 5.0;
                         painter.rounded(Rect::new(tx - 10.0, ty - 6.0, tw + 20.0, 22.0), 6.0, bg);

@@ -6,8 +6,11 @@ use ds4_core::{ConnectionStatus, WorkerCommand, WorkerEvent};
 
 use crate::device_view::render_device_view;
 use crate::header::{render_header, render_title_bar};
+use crate::i18n::{tr, tr_fmt};
+use crate::notifications::send_notification_async;
 use crate::overview::render_overview;
 use crate::sensors::render_sensors;
+use crate::settings_view::render_settings;
 use crate::state::{ActiveTab, UiState};
 use crate::tests_view::render_tests;
 use crate::theme::{AppPalette, ISLAND_GAP, ISLAND_MARGIN, appearance_for_dark};
@@ -20,6 +23,7 @@ pub struct Ds4InspectorApp {
     evt_rx: Receiver<WorkerEvent>,
     waker_slot: WakerSlot,
     on_ready: Option<Box<dyn FnOnce()>>,
+    appearance_synced: bool,
 }
 
 impl Ds4InspectorApp {
@@ -34,12 +38,51 @@ impl Ds4InspectorApp {
             evt_rx,
             waker_slot,
             on_ready: None,
+            appearance_synced: false,
         }
     }
 
     pub fn with_on_ready(mut self, f: impl FnOnce() + 'static) -> Self {
         self.on_ready = Some(Box::new(f));
         self
+    }
+
+    fn maybe_notify_full_charge(&mut self) {
+        let bat = self.state.controller.battery;
+        if !bat.cable_connected || bat.is_charge_error() {
+            self.state.notified_full_charge = false;
+            return;
+        }
+        if !self.state.settings.notify_full_charge || self.state.notified_full_charge {
+            return;
+        }
+
+        let is_ready = if self.state.settings.notify_at_level_10 {
+            bat.level == 10 || bat.level == 11
+        } else {
+            bat.level == 11
+        };
+
+        if is_ready {
+            self.state.notified_full_charge = true;
+            let lang = self.state.lang();
+            let model = self
+                .state
+                .device_info
+                .as_ref()
+                .map(|d| d.model_name.as_str())
+                .unwrap_or("DualShock 4");
+            let title = tr(lang, "settings_notify_title").to_string();
+            let body = tr_fmt(
+                lang,
+                "settings_notify_body",
+                &[
+                    ("model", model.to_string()),
+                    ("pct", bat.percentage().to_string()),
+                ],
+            );
+            send_notification_async(title, body);
+        }
     }
 
     fn drain_events(&mut self) {
@@ -51,6 +94,7 @@ impl Ds4InspectorApp {
                         self.state.packet_rate_hz = 0.0;
                         self.state.charge_eta = None;
                         self.state.charge_eta_estimator.reset();
+                        self.state.notified_full_charge = false;
                     }
                     self.state.status = status;
                 }
@@ -73,6 +117,7 @@ impl Ds4InspectorApp {
                         state.battery.cable_connected,
                         std::time::Instant::now(),
                     );
+                    self.maybe_notify_full_charge();
                 }
                 WorkerEvent::OutputResult { ok, message } => {
                     self.state.push_log(message.clone());
@@ -106,12 +151,13 @@ impl App for Ds4InspectorApp {
     }
 
     fn ui(&mut self, ui: &mut Ui<'_>) {
-        if self.state.appearance_dirty {
+        if !self.appearance_synced || self.state.appearance_dirty {
+            self.appearance_synced = true;
             self.state.appearance_dirty = false;
-            ui.set_appearance(appearance_for_dark(self.state.dark_mode));
+            ui.set_appearance(appearance_for_dark(self.state.settings.dark_mode));
         }
 
-        let p = AppPalette::for_dark(self.state.dark_mode);
+        let p = AppPalette::for_dark(self.state.settings.dark_mode);
         let mut pending_cmds = Vec::new();
         let mut close_requested = false;
 
@@ -124,7 +170,7 @@ impl App for Ds4InspectorApp {
             .p(ISLAND_MARGIN)
             .gap(ISLAND_GAP)
             .children(|ui| {
-                if render_title_bar(ui, p) {
+                if render_title_bar(ui, self.state.lang(), p) {
                     close_requested = true;
                 }
 
@@ -133,11 +179,9 @@ impl App for Ds4InspectorApp {
                     pending_cmds.push(WorkerCommand::Reconnect);
                 }
                 if actions.toggle_theme {
-                    self.state.dark_mode = !self.state.dark_mode;
+                    self.state.settings.dark_mode = !self.state.settings.dark_mode;
                     self.state.appearance_dirty = true;
-                }
-                if actions.close {
-                    close_requested = true;
+                    self.state.settings.save();
                 }
 
                 match self.state.active_tab {
@@ -145,6 +189,7 @@ impl App for Ds4InspectorApp {
                     ActiveTab::Sensors => render_sensors(ui, &self.state, p),
                     ActiveTab::Tests => pending_cmds.extend(render_tests(ui, &mut self.state, p)),
                     ActiveTab::Device => render_device_view(ui, &self.state, p),
+                    ActiveTab::Settings => render_settings(ui, &mut self.state, p),
                 }
             });
 

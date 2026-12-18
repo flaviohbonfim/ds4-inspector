@@ -2,17 +2,17 @@ use cpui::{CursorIcon, IconName, Tone, Ui};
 use ds4_core::ConnectionStatus;
 
 use crate::brand::app_icon;
+use crate::i18n::{Language, backend_short_label, battery_status_label, conn_label, tr};
 use crate::state::{ActiveTab, UiState};
 use crate::theme::{AppPalette, RADIUS_CARD, RADIUS_PILL};
 
 pub struct HeaderActions {
     pub reconnect: bool,
     pub toggle_theme: bool,
-    pub close: bool,
 }
 
 /// Custom frameless title bar matching the app's island style, draggable, with only a close button.
-pub fn render_title_bar(ui: &mut Ui<'_>, p: &AppPalette) -> bool {
+pub fn render_title_bar(ui: &mut Ui<'_>, lang: Language, p: &AppPalette) -> bool {
     let mut close_clicked = false;
 
     ui.row()
@@ -30,13 +30,12 @@ pub fn render_title_bar(ui: &mut Ui<'_>, p: &AppPalette) -> bool {
                 if let Some(icon) = app_icon() {
                     ui.image(icon).size(18, 18);
                 }
-                ui.text("DS4 Inspector")
+                ui.text(tr(lang, "app_title"))
                     .text_size(12.5)
                     .font_semibold()
                     .text_color(p.text_secondary);
             });
 
-            // Single close button (hover turns soft red like modern dark UIs)
             let ((), close_resp) = ui
                 .row()
                 .size(24, 24)
@@ -66,14 +65,14 @@ pub fn render_header(ui: &mut Ui<'_>, state: &mut UiState, p: &AppPalette) -> He
     let mut actions = HeaderActions {
         reconnect: false,
         toggle_theme: false,
-        close: false,
     };
+    let lang = state.lang();
 
     let (status_color, status_text) = match &state.status {
-        ConnectionStatus::Connected => (p.success, "Conectado"),
-        ConnectionStatus::Searching => (p.warning, "Procurando controle..."),
-        ConnectionStatus::Disconnected { .. } => (p.danger, "Desconectado"),
-        ConnectionStatus::Error { .. } => (p.danger, "Sem conexão"),
+        ConnectionStatus::Connected => (p.success, tr(lang, "status_connected")),
+        ConnectionStatus::Searching => (p.warning, tr(lang, "status_searching")),
+        ConnectionStatus::Disconnected { .. } => (p.danger, tr(lang, "status_disconnected")),
+        ConnectionStatus::Error { .. } => (p.danger, tr(lang, "status_no_connection")),
     };
 
     let title = state
@@ -91,7 +90,6 @@ pub fn render_header(ui: &mut Ui<'_>, state: &mut UiState, p: &AppPalette) -> He
         .py(12)
         .gap(12)
         .children(|ui| {
-            // Top bar: title + live badges + actions
             ui.row()
                 .w_fill()
                 .items_center()
@@ -99,7 +97,6 @@ pub fn render_header(ui: &mut Ui<'_>, state: &mut UiState, p: &AppPalette) -> He
                 .gap(12)
                 .children(|ui| {
                     ui.row().items_center().gap(10).children(|ui| {
-                        // Status dot
                         ui.row()
                             .size(10, 10)
                             .rounded(RADIUS_PILL)
@@ -122,18 +119,18 @@ pub fn render_header(ui: &mut Ui<'_>, state: &mut UiState, p: &AppPalette) -> He
                             if let Some(info) = &state.device_info {
                                 let subtitle = format!(
                                     "{} · {:04X}:{:04X} · {}",
-                                    info.connection_type.label(),
+                                    conn_label(lang, info.connection_type),
                                     info.vendor_id,
                                     info.product_id,
                                     info.backend
-                                        .map(|b| b.short_label())
+                                        .map(|b| backend_short_label(lang, b))
                                         .unwrap_or("—")
                                 );
                                 ui.text(subtitle)
                                     .text_size(11.5)
                                     .text_color(p.text_secondary);
                             } else {
-                                ui.text("Conecte um DualShock 4 via Bluetooth ou USB")
+                                ui.text(tr(lang, "header_connect_hint"))
                                     .text_size(11.5)
                                     .text_color(p.text_dim);
                             }
@@ -141,21 +138,20 @@ pub fn render_header(ui: &mut Ui<'_>, state: &mut UiState, p: &AppPalette) -> He
                     });
 
                     ui.row().items_center().gap(8).children(|ui| {
-                        // Compact live battery pill in header
                         if state.has_input {
                             let bat = state.controller.battery;
                             let pct = bat.percentage();
-                            let (bg, fg) = if bat.cable_connected {
+                            let (bg, fg) = if bat.cable_connected && !bat.is_charge_error() {
                                 (p.success_soft, p.success)
-                            } else if bat.is_low() {
+                            } else if bat.is_low() || bat.is_charge_error() {
                                 (p.danger_soft, p.danger)
                             } else {
                                 (p.surface_elevated, p.text_primary)
                             };
-                            let label = if bat.cable_connected {
-                                format!("⚡ {pct}% · {}", bat.status_label())
+                            let label = if bat.cable_connected && !bat.is_charge_error() {
+                                format!("⚡ {pct}% · {}", battery_status_label(lang, bat))
                             } else {
-                                format!("{pct}% · {}", bat.status_label())
+                                format!("{pct}% · {}", battery_status_label(lang, bat))
                             };
                             ui.row()
                                 .bg(bg)
@@ -172,17 +168,23 @@ pub fn render_header(ui: &mut Ui<'_>, state: &mut UiState, p: &AppPalette) -> He
                                 });
                         }
 
-                        if ui.button("Reconectar").outline().small().clicked() {
+                        if ui
+                            .button(tr(lang, "header_reconnect"))
+                            .outline()
+                            .small()
+                            .clicked()
+                        {
                             actions.reconnect = true;
                         }
 
-                        let theme_icon = if state.dark_mode {
-                            IconName::Sun
-                        } else {
-                            IconName::Moon
-                        };
+                        let dark = state.settings.dark_mode;
+                        let theme_icon = if dark { IconName::Sun } else { IconName::Moon };
                         if ui
-                            .button(if state.dark_mode { "Claro" } else { "Escuro" })
+                            .button(if dark {
+                                tr(lang, "theme_light")
+                            } else {
+                                tr(lang, "theme_dark")
+                            })
                             .icon(theme_icon)
                             .ghost()
                             .small()
@@ -193,12 +195,12 @@ pub fn render_header(ui: &mut Ui<'_>, state: &mut UiState, p: &AppPalette) -> He
                     });
                 });
 
-            // Navigation segmented tabs
             ui.segmented(&mut state.active_tab).children(|seg| {
-                seg.item(ActiveTab::Overview, ActiveTab::Overview.label());
-                seg.item(ActiveTab::Sensors, ActiveTab::Sensors.label());
-                seg.item(ActiveTab::Tests, ActiveTab::Tests.label());
-                seg.item(ActiveTab::Device, ActiveTab::Device.label());
+                seg.item(ActiveTab::Overview, tr(lang, "tab_overview"));
+                seg.item(ActiveTab::Sensors, tr(lang, "tab_sensors"));
+                seg.item(ActiveTab::Tests, tr(lang, "tab_tests"));
+                seg.item(ActiveTab::Device, tr(lang, "tab_device"));
+                seg.item(ActiveTab::Settings, tr(lang, "tab_settings"));
             });
         });
 

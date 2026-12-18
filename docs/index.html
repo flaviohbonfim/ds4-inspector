@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DS4 Inspector — Monitor de Bateria e Diagnóstico do DualShock 4 no macOS</title>
-  <meta name="description" content="Utilitário nativo para macOS em Rust + CPUI para ver bateria real, tempo de carga, analógicos, botões, touchpad, giroscópio, LED e vibração do DualShock 4." />
+  <title>DS4 Inspector — DualShock 4 Battery &amp; Diagnostics for macOS</title>
+  <meta name="description" content="Native macOS utility built in Rust + CPUI to inspect DualShock 4 battery, charging ETA, 100% alerts, sticks, buttons, touchpad, IMU, LED, and rumble." />
   <link rel="icon" type="image/png" href="assets/icon.png" />
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -16,133 +16,129 @@
         <span>DS4 Inspector</span>
       </a>
       <div class="nav-links">
-        <a href="#recursos" class="hide-mobile">Recursos</a>
-        <a href="#instalar">Instalação</a>
-        <a href="#compilar" class="hide-mobile">Compilar</a>
-        <a href="#changelog">Changelog</a>
+        <a href="#features" class="hide-mobile" data-i18n="nav_features">Features</a>
+        <a href="#install" data-i18n="nav_install">Install</a>
+        <a href="#build" class="hide-mobile" data-i18n="nav_build">Build</a>
+        <a href="#changelog" data-i18n="nav_changelog">Changelog</a>
         <a href="https://github.com/flaviohbonfim/ds4-inspector" target="_blank" rel="noreferrer">GitHub</a>
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button class="lang-btn active" data-lang="en">EN</button>
+          <button class="lang-btn" data-lang="pt-BR">PT</button>
+          <button class="lang-btn" data-lang="es">ES</button>
+        </div>
       </div>
     </div>
   </nav>
 
   <main class="container">
     <header class="hero">
-      <img class="hero-icon" src="assets/icon.png" alt="Ícone DS4 Inspector" />
-      <div class="pill"><span class="dot"></span><span id="version-badge">v0.1.0 disponível para macOS</span></div>
-      <h1>Seu DualShock 4<br />sob controle no macOS</h1>
-      <p>
-        Veja a porcentagem real de bateria, previsão de carregamento, drift dos analógicos,
-        touchpad, sensores IMU, LED RGB e vibração em uma interface nativa feita em <strong>Rust + CPUI</strong>.
+      <img class="hero-icon" src="assets/icon.png" alt="DS4 Inspector icon" />
+      <div class="pill"><span class="dot"></span><span id="version-badge">v0.1.0 available for macOS</span></div>
+      <h1 data-i18n-html="hero_title">Your DualShock 4,<br />fully visible on macOS</h1>
+      <p data-i18n-html="hero_sub">
+        Track real battery level, charging ETA, 100% charge alerts, stick drift, touchpad, IMU sensors, RGB light bar, and rumble in a native app built with <strong>Rust + CPUI</strong>.
       </p>
       <div class="cta-row">
         <a id="download-dmg" class="btn btn-primary" href="https://github.com/flaviohbonfim/ds4-inspector/releases/latest">
-          Baixar para macOS (.dmg)
+          Download for macOS (.dmg)
         </a>
-        <a id="download-zip" class="btn btn-secondary" href="https://github.com/flaviohbonfim/ds4-inspector/releases/latest">
-          Baixar .zip
+        <a id="download-zip" class="btn btn-secondary" href="https://github.com/flaviohbonfim/ds4-inspector/releases/latest" data-i18n="cta_zip">
+          Download .zip
         </a>
-        <a class="btn btn-secondary" href="https://github.com/flaviohbonfim/ds4-inspector" target="_blank" rel="noreferrer">
-          Ver código-fonte
+        <a class="btn btn-secondary" href="https://github.com/flaviohbonfim/ds4-inspector" target="_blank" rel="noreferrer" data-i18n="cta_source">
+          View Source
         </a>
       </div>
       <div class="release-meta" id="release-meta">
-        macOS 13+ · Apple Silicon (arm64) · App open source (MIT)
+        macOS 13+ · Apple Silicon (arm64) · Open source (MIT)
       </div>
 
       <div class="preview-card">
-        <img src="assets/screenshot-charging.jpg" alt="Interface do DS4 Inspector conectado via Bluetooth e carregando" />
+        <img src="assets/screenshot-charging.jpg" alt="DS4 Inspector connected over Bluetooth while charging" />
       </div>
     </header>
 
-    <section id="recursos">
-      <div class="section-label">Recursos</div>
-      <h2>Tudo que o macOS não mostra nativamente</h2>
-      <p class="section-sub">
-        O DS4 Inspector lê os pacotes HID estendidos do controle diretamente em modo compartilhado —
-        sem atrapalhar jogos, emuladores ou a Steam.
+    <section id="features">
+      <div class="section-label" data-i18n="feat_label">Features</div>
+      <h2 data-i18n="feat_title">Everything macOS hides from you</h2>
+      <p class="section-sub" data-i18n="feat_sub">
+        DS4 Inspector reads the controller's extended HID reports directly in shared mode — without interfering with games, emulators, or Steam.
       </p>
       <div class="grid-3">
         <article class="card">
-          <h3>Bateria e ETA reais</h3>
-          <p>
-            Usa o mapeamento oficial do kernel Linux (<code>hid-playstation.c</code>), identifica cabo USB,
-            fone P2 e microfone, e estima o tempo restante de carga pela taxa real medida.
+          <h3 data-i18n="f1_title">Real Battery, ETA &amp; Alerts</h3>
+          <p data-i18n-html="f1_desc">
+            Uses the official Linux kernel mapping (<code>hid-playstation.c</code>), detects USB cable and headset/mic jacks, estimates time to full charge, and notifies you at 100%.
           </p>
         </article>
         <article class="card">
-          <h3>HID Nativo em Rust</h3>
-          <p>
-            Conecta via <code>hidapi</code> / <code>IOKit</code> em Bluetooth ou USB com validação CRC-32,
-            ~65 Hz em tempo real e fallback automático para <code>DS4Tool</code> se necessário.
+          <h3 data-i18n="f2_title">Native Rust HID</h3>
+          <p data-i18n-html="f2_desc">
+            Connects via <code>hidapi</code> / <code>IOKit</code> over Bluetooth or USB with CRC-32 validation, ~65 Hz live polling, and automatic fallback to <code>DS4Tool</code>.
           </p>
         </article>
         <article class="card">
-          <h3>Teste de Drift e Botões</h3>
-          <p>
-            Analógicos L3/R3 com anel de zona morta e classificação de desvio, gatilhos L2/R2,
-            D-pad, botões frontais/sistema e touchpad capacitivo para 2 dedos.
+          <h3 data-i18n="f3_title">Drift &amp; Input Diagnostics</h3>
+          <p data-i18n="f3_desc">
+            Analog sticks L3/R3 with deadzone ring and drift classification, L2/R2 trigger bars, D-pad, face/system buttons, and 2-finger capacitive touchpad.
           </p>
         </article>
         <article class="card">
-          <h3>Sensores IMU</h3>
-          <p>
-            Giroscópio (pitch, yaw, roll) e acelerômetro (X, Y, Z em raw e g) com gráfico de inclinação
-            e contadores internos de frame/timestamp.
+          <h3 data-i18n="f4_title">IMU Motion Sensors</h3>
+          <p data-i18n="f4_desc">
+            Live gyroscope (pitch, yaw, roll) and accelerometer (X, Y, Z in raw &amp; g) with tilt horizon gauge and internal packet/frame counters.
           </p>
         </article>
         <article class="card">
-          <h3>LED RGB e Vibração</h3>
-          <p>
-            Controle ao vivo a barra de luz com presets e sliders (incluindo pisca) e teste os motores
-            de vibração pesado e leve sem pausar o monitoramento.
+          <h3 data-i18n="f5_title">RGB Light Bar &amp; Rumble</h3>
+          <p data-i18n="f5_desc">
+            Control the light bar with presets, sliders, and flash timing, and test both heavy and light vibration motors without stopping telemetry.
           </p>
         </article>
         <article class="card">
-          <h3>Interface Leve e Limpa</h3>
-          <p>
-            Janela sem barra nativa do macOS, barra própria arrastável com apenas o botão de fechar,
-            alternância entre tema escuro e claro e zero dependências pesadas de Electron.
+          <h3 data-i18n="f6_title">Settings &amp; Languages</h3>
+          <p data-i18n="f6_desc">
+            Frameless dark/light interface with custom draggable title bar, instant English / Português (BR) / Español switching, and persistent local settings.
           </p>
         </article>
       </div>
     </section>
 
-    <section id="instalar">
-      <div class="section-label">Instalação</div>
-      <h2>Como liberar o app no macOS (sem assinatura paga)</h2>
-      <p class="section-sub">
-        Como o projeto é open source e gratuito, o app usa assinatura ad-hoc. Após arrastar o
-        <strong>DS4 Inspector.app</strong> para <code>/Applications</code>, escolha uma das opções abaixo para liberar a primeira abertura:
+    <section id="install">
+      <div class="section-label" data-i18n="inst_label">Installation</div>
+      <h2 data-i18n="inst_title">Allowing the unsigned app on macOS</h2>
+      <p class="section-sub" data-i18n-html="inst_sub">
+        Because this is a free open-source project without a paid Apple Developer signature, it is ad-hoc signed. After dragging <strong>DS4 Inspector.app</strong> into <code>/Applications</code>, allow first launch using either option:
       </p>
       <div class="grid-2">
         <article class="card">
-          <h3>Opção 1 — Pelo Terminal (recomendada)</h3>
-          <p>Remove o atributo de quarentena do Gatekeeper e já abre o aplicativo:</p>
+          <h3 data-i18n="inst_opt1_title">Option 1 — Terminal (recommended)</h3>
+          <p data-i18n="inst_opt1_desc">Removes the Gatekeeper quarantine attribute and launches the app:</p>
           <div class="code-wrap">
-            <button class="copy-btn" data-copy="cmd-unlock">Copiar</button>
+            <button class="copy-btn" data-copy="cmd-unlock" data-i18n="copy_btn">Copy</button>
             <pre id="cmd-unlock">xattr -dr com.apple.quarantine "/Applications/DS4 Inspector.app"
 open "/Applications/DS4 Inspector.app"</pre>
           </div>
         </article>
         <article class="card">
-          <h3>Opção 2 — Ajustes do Sistema</h3>
+          <h3 data-i18n="inst_opt2_title">Option 2 — System Settings</h3>
           <ol>
-            <li>Dê duplo clique em <strong>DS4 Inspector.app</strong> e feche o aviso clicando em <strong>OK / Concluído</strong>.</li>
-            <li>Abra <strong>Ajustes do Sistema → Privacidade e Segurança</strong>.</li>
-            <li>Role até <strong>Segurança</strong> e clique em <strong>Abrir Mesmo Assim</strong>.</li>
-            <li>Confirme com senha/Touch ID e clique em <strong>Abrir</strong>.</li>
+            <li data-i18n-html="inst_s1">Double-click <strong>DS4 Inspector.app</strong> and dismiss the warning with <strong>OK / Done</strong>.</li>
+            <li data-i18n-html="inst_s2">Open <strong>System Settings → Privacy &amp; Security</strong>.</li>
+            <li data-i18n-html="inst_s3">Scroll to <strong>Security</strong> and click <strong>Open Anyway</strong>.</li>
+            <li data-i18n-html="inst_s4">Confirm with your password or Touch ID and click <strong>Open</strong>.</li>
           </ol>
         </article>
       </div>
     </section>
 
-    <section id="compilar">
-      <div class="section-label">Código-fonte</div>
-      <h2>Compilar na sua máquina</h2>
-      <p class="section-sub">Requisitos: macOS 13+, Xcode Command Line Tools e Rust 1.89+.</p>
+    <section id="build">
+      <div class="section-label" data-i18n="build_label">Source Code</div>
+      <h2 data-i18n="build_title">Build from source</h2>
+      <p class="section-sub" data-i18n="build_sub">Requirements: macOS 13+, Xcode Command Line Tools, and Rust 1.89+.</p>
       <div class="card">
         <div class="code-wrap" style="margin-top: 0;">
-          <button class="copy-btn" data-copy="cmd-build">Copiar</button>
+          <button class="copy-btn" data-copy="cmd-build" data-i18n="copy_btn">Copy</button>
           <pre id="cmd-build">git clone https://github.com/flaviohbonfim/ds4-inspector.git
 cd ds4-inspector
 cargo test
@@ -153,26 +149,15 @@ cargo build --release
     </section>
 
     <section id="changelog">
-      <div class="section-label">Histórico</div>
-      <h2>Changelog</h2>
-      <p class="section-sub">Atualizado automaticamente a cada release publicada na branch <code>main</code>.</p>
-      <div class="changelog-list" id="changelog-list">
-        <article class="card">
-          <div class="release-head">
-            <span class="version-tag">v0.1.0</span>
-            <span class="date-tag">2026-12-18</span>
-          </div>
-          <ul>
-            <li>Primeira versão pública com interface nativa Rust + CPUI 0.4 e HID nativo via Bluetooth/USB.</li>
-            <li>Bateria oficial (<code>hid-playstation.c</code>), previsão de tempo de carga, IMU, LED RGB e vibração.</li>
-          </ul>
-        </article>
-      </div>
+      <div class="section-label" data-i18n="cl_label">History</div>
+      <h2 data-i18n="cl_title">Changelog</h2>
+      <p class="section-sub" data-i18n-html="cl_sub">Automatically updated on every release pushed to <code>main</code>.</p>
+      <div class="changelog-list" id="changelog-list"></div>
     </section>
   </main>
 
   <footer class="container">
-    <span>DS4 Inspector · Licença MIT · Feito por Flávio Henrique Bonfim</span>
+    <span data-i18n="footer_left">DS4 Inspector · MIT License · Built by Flávio Henrique Bonfim</span>
     <span>
       <a href="https://github.com/flaviohbonfim/ds4-inspector/releases">Releases</a> ·
       <a href="https://github.com/flaviohbonfim/ds4-inspector/blob/main/CHANGELOG.md">CHANGELOG.md</a> ·
@@ -181,31 +166,212 @@ cargo build --release
   </footer>
 
   <script>
+    const I18N = {
+      en: {
+        nav_features: 'Features',
+        nav_install: 'Install',
+        nav_build: 'Build',
+        nav_changelog: 'Changelog',
+        badge: '{tag} available for macOS',
+        hero_title: 'Your DualShock 4,<br />fully visible on macOS',
+        hero_sub: 'Track real battery level, charging ETA, 100% charge alerts, stick drift, touchpad, IMU sensors, RGB light bar, and rumble in a native app built with <strong>Rust + CPUI</strong>.',
+        cta_dmg: 'Download {tag} (.dmg)',
+        cta_zip: 'Download .zip',
+        cta_source: 'View Source',
+        meta: 'Latest release: {tag} ({date}) · macOS 13+ Apple Silicon (arm64) · MIT',
+        feat_label: 'Features',
+        feat_title: 'Everything macOS hides from you',
+        feat_sub: "DS4 Inspector reads the controller's extended HID reports directly in shared mode — without interfering with games, emulators, or Steam.",
+        f1_title: 'Real Battery, ETA & Alerts',
+        f1_desc: 'Uses the official Linux kernel mapping (<code>hid-playstation.c</code>), detects USB cable and headset/mic jacks, estimates time to full charge, and notifies you at 100%.',
+        f2_title: 'Native Rust HID',
+        f2_desc: 'Connects via <code>hidapi</code> / <code>IOKit</code> over Bluetooth or USB with CRC-32 validation, ~65 Hz live polling, and automatic fallback to <code>DS4Tool</code>.',
+        f3_title: 'Drift & Input Diagnostics',
+        f3_desc: 'Analog sticks L3/R3 with deadzone ring and drift classification, L2/R2 trigger bars, D-pad, face/system buttons, and 2-finger capacitive touchpad.',
+        f4_title: 'IMU Motion Sensors',
+        f4_desc: 'Live gyroscope (pitch, yaw, roll) and accelerometer (X, Y, Z in raw & g) with tilt horizon gauge and internal packet/frame counters.',
+        f5_title: 'RGB Light Bar & Rumble',
+        f5_desc: 'Control the light bar with presets, sliders, and flash timing, and test both heavy and light vibration motors without stopping telemetry.',
+        f6_title: 'Settings & Languages',
+        f6_desc: 'Frameless dark/light interface with custom draggable title bar, instant English / Português (BR) / Español switching, and persistent local settings.',
+        inst_label: 'Installation',
+        inst_title: 'Allowing the unsigned app on macOS',
+        inst_sub: 'Because this is a free open-source project without a paid Apple Developer signature, it is ad-hoc signed. After dragging <strong>DS4 Inspector.app</strong> into <code>/Applications</code>, allow first launch using either option:',
+        inst_opt1_title: 'Option 1 — Terminal (recommended)',
+        inst_opt1_desc: 'Removes the Gatekeeper quarantine attribute and launches the app:',
+        inst_opt2_title: 'Option 2 — System Settings',
+        inst_s1: 'Double-click <strong>DS4 Inspector.app</strong> and dismiss the warning with <strong>OK / Done</strong>.',
+        inst_s2: 'Open <strong>System Settings → Privacy &amp; Security</strong>.',
+        inst_s3: 'Scroll to <strong>Security</strong> and click <strong>Open Anyway</strong>.',
+        inst_s4: 'Confirm with your password or Touch ID and click <strong>Open</strong>.',
+        build_label: 'Source Code',
+        build_title: 'Build from source',
+        build_sub: 'Requirements: macOS 13+, Xcode Command Line Tools, and Rust 1.89+.',
+        cl_label: 'History',
+        cl_title: 'Changelog',
+        cl_sub: 'Automatically updated on every release pushed to <code>main</code>.',
+        copy_btn: 'Copy',
+        copied: 'Copied!',
+        footer_left: 'DS4 Inspector · MIT License · Built by Flávio Henrique Bonfim',
+      },
+      'pt-BR': {
+        nav_features: 'Recursos',
+        nav_install: 'Instalação',
+        nav_build: 'Compilar',
+        nav_changelog: 'Changelog',
+        badge: '{tag} disponível para macOS',
+        hero_title: 'Seu DualShock 4<br />sob controle no macOS',
+        hero_sub: 'Veja a porcentagem real de bateria, previsão de carregamento, alertas em 100%, drift dos analógicos, touchpad, sensores IMU, LED RGB e vibração em um app nativo feito em <strong>Rust + CPUI</strong>.',
+        cta_dmg: 'Baixar {tag} (.dmg)',
+        cta_zip: 'Baixar .zip',
+        cta_source: 'Ver código-fonte',
+        meta: 'Última release: {tag} ({date}) · macOS 13+ Apple Silicon (arm64) · MIT',
+        feat_label: 'Recursos',
+        feat_title: 'Tudo que o macOS não mostra nativamente',
+        feat_sub: 'O DS4 Inspector lê os pacotes HID estendidos do controle diretamente em modo compartilhado — sem atrapalhar jogos, emuladores ou a Steam.',
+        f1_title: 'Bateria, ETA e Alertas',
+        f1_desc: 'Usa o mapeamento oficial do kernel Linux (<code>hid-playstation.c</code>), detecta cabo USB e fone/mic P2, estima o tempo restante e notifica ao chegar em 100%.',
+        f2_title: 'HID Nativo em Rust',
+        f2_desc: 'Conecta via <code>hidapi</code> / <code>IOKit</code> em Bluetooth ou USB com validação CRC-32, ~65 Hz em tempo real e fallback automático para <code>DS4Tool</code>.',
+        f3_title: 'Teste de Drift e Botões',
+        f3_desc: 'Analógicos L3/R3 com anel de zona morta e classificação de desvio, gatilhos L2/R2, D-pad, botões frontais/sistema e touchpad capacitivo para 2 dedos.',
+        f4_title: 'Sensores IMU',
+        f4_desc: 'Giroscópio (pitch, yaw, roll) e acelerômetro (X, Y, Z em raw e g) com indicador de inclinação e contadores internos de frame/timestamp.',
+        f5_title: 'LED RGB e Vibração',
+        f5_desc: 'Controle a barra de luz com presets, sliders e pisca, e teste os motores de vibração pesado e leve sem pausar o monitoramento.',
+        f6_title: 'Configurações e Idiomas',
+        f6_desc: 'Janela sem barra nativa com barra própria arrastável, tema escuro/claro, troca instantânea English / Português (BR) / Español e preferências salvas localmente.',
+        inst_label: 'Instalação',
+        inst_title: 'Como liberar o app no macOS (sem assinatura paga)',
+        inst_sub: 'Como o projeto é open source e gratuito, o app usa assinatura ad-hoc. Após arrastar <strong>DS4 Inspector.app</strong> para <code>/Applications</code>, escolha uma das opções abaixo:',
+        inst_opt1_title: 'Opção 1 — Pelo Terminal (recomendada)',
+        inst_opt1_desc: 'Remove o atributo de quarentena do Gatekeeper e já abre o aplicativo:',
+        inst_opt2_title: 'Opção 2 — Ajustes do Sistema',
+        inst_s1: 'Dê duplo clique em <strong>DS4 Inspector.app</strong> e feche o aviso clicando em <strong>OK / Concluído</strong>.',
+        inst_s2: 'Abra <strong>Ajustes do Sistema → Privacidade e Segurança</strong>.',
+        inst_s3: 'Role até <strong>Segurança</strong> e clique em <strong>Abrir Mesmo Assim</strong>.',
+        inst_s4: 'Confirme com senha/Touch ID e clique em <strong>Abrir</strong>.',
+        build_label: 'Código-fonte',
+        build_title: 'Compilar na sua máquina',
+        build_sub: 'Requisitos: macOS 13+, Xcode Command Line Tools e Rust 1.89+.',
+        cl_label: 'Histórico',
+        cl_title: 'Changelog',
+        cl_sub: 'Atualizado automaticamente a cada release publicada na branch <code>main</code>.',
+        copy_btn: 'Copiar',
+        copied: 'Copiado!',
+        footer_left: 'DS4 Inspector · Licença MIT · Feito por Flávio Henrique Bonfim',
+      },
+      es: {
+        nav_features: 'Funciones',
+        nav_install: 'Instalación',
+        nav_build: 'Compilar',
+        nav_changelog: 'Changelog',
+        badge: '{tag} disponible para macOS',
+        hero_title: 'Tu DualShock 4<br />bajo control en macOS',
+        hero_sub: 'Consulta la batería real, estimación de carga, alertas al 100%, drift de joysticks, touchpad, sensores IMU, LED RGB y vibración en una app nativa en <strong>Rust + CPUI</strong>.',
+        cta_dmg: 'Descargar {tag} (.dmg)',
+        cta_zip: 'Descargar .zip',
+        cta_source: 'Ver código fuente',
+        meta: 'Última versión: {tag} ({date}) · macOS 13+ Apple Silicon (arm64) · MIT',
+        feat_label: 'Funciones',
+        feat_title: 'Todo lo que macOS no muestra nativamente',
+        feat_sub: 'DS4 Inspector lee los reportes HID extendidos del mando en modo compartido — sin interferir con juegos, emuladores ni Steam.',
+        f1_title: 'Batería, ETA y Alertas',
+        f1_desc: 'Usa el mapeo oficial del kernel Linux (<code>hid-playstation.c</code>), detecta cable USB y auriculares/micrófono, estima el tiempo restante y avisa al 100%.',
+        f2_title: 'HID Nativo en Rust',
+        f2_desc: 'Conecta por <code>hidapi</code> / <code>IOKit</code> en Bluetooth o USB con validación CRC-32, ~65 Hz en vivo y respaldo automático a <code>DS4Tool</code>.',
+        f3_title: 'Diagnóstico de Drift',
+        f3_desc: 'Joysticks L3/R3 con zona muerta y detección de desvío, gatillos L2/R2, D-pad, botones frontales/sistema y touchpad para 2 dedos.',
+        f4_title: 'Sensores IMU',
+        f4_desc: 'Giroscopio (pitch, yaw, roll) y acelerómetro (X, Y, Z en raw y g) con indicador de inclinación y contadores internos.',
+        f5_title: 'LED RGB y Vibración',
+        f5_desc: 'Controla la barra de luz con presets, sliders y parpadeo, y prueba los motores de vibración fuerte y suave sin detener la telemetría.',
+        f6_title: 'Ajustes e Idiomas',
+        f6_desc: 'Interfaz oscura/clara sin barra nativa, barra propia arrastrable, cambio instantáneo English / Português (BR) / Español y guardado local.',
+        inst_label: 'Instalación',
+        inst_title: 'Cómo autorizar la app en macOS (sin firma de pago)',
+        inst_sub: 'Al ser un proyecto gratuito y de código abierto, usa firma ad-hoc. Tras arrastrar <strong>DS4 Inspector.app</strong> a <code>/Applications</code>, usa una de estas opciones:',
+        inst_opt1_title: 'Opción 1 — Terminal (recomendada)',
+        inst_opt1_desc: 'Elimina el atributo de cuarentena de Gatekeeper y abre la aplicación:',
+        inst_opt2_title: 'Opción 2 — Ajustes del Sistema',
+        inst_s1: 'Haz doble clic en <strong>DS4 Inspector.app</strong> y cierra el aviso con <strong>OK / Aceptar</strong>.',
+        inst_s2: 'Abre <strong>Ajustes del Sistema → Privacidad y seguridad</strong>.',
+        inst_s3: 'Baja hasta <strong>Seguridad</strong> y pulsa <strong>Abrir igualmente</strong>.',
+        inst_s4: 'Confirma con tu contraseña o Touch ID y pulsa <strong>Abrir</strong>.',
+        build_label: 'Código fuente',
+        build_title: 'Compilar en tu equipo',
+        build_sub: 'Requisitos: macOS 13+, Xcode Command Line Tools y Rust 1.89+.',
+        cl_label: 'Historial',
+        cl_title: 'Changelog',
+        cl_sub: 'Actualizado automáticamente en cada release publicada en <code>main</code>.',
+        copy_btn: 'Copiar',
+        copied: '¡Copiado!',
+        footer_left: 'DS4 Inspector · Licencia MIT · Hecho por Flávio Henrique Bonfim',
+      }
+    };
+
+    let currentLang = localStorage.getItem('ds4-lang') || 'en';
+    if (!I18N[currentLang]) currentLang = 'en';
+    let releaseData = null;
+
+    function fmt(str, vars) {
+      return str.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+    }
+
+    function applyLang(lang) {
+      currentLang = I18N[lang] ? lang : 'en';
+      localStorage.setItem('ds4-lang', currentLang);
+      document.documentElement.lang = currentLang;
+
+      document.querySelectorAll('.lang-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.lang === currentLang);
+      });
+
+      const dict = I18N[currentLang];
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const key = el.dataset.i18n;
+        if (dict[key]) el.textContent = dict[key];
+      });
+      document.querySelectorAll('[data-i18n-html]').forEach((el) => {
+        const key = el.dataset.i18nHtml;
+        if (dict[key]) el.innerHTML = dict[key];
+      });
+
+      if (releaseData && releaseData.latest) {
+        const l = releaseData.latest;
+        document.getElementById('version-badge').textContent = fmt(dict.badge, { tag: l.tag });
+        const dmgBtn = document.getElementById('download-dmg');
+        dmgBtn.href = l.dmgUrl;
+        dmgBtn.textContent = fmt(dict.cta_dmg, { tag: l.tag });
+        document.getElementById('download-zip').href = l.zipUrl;
+        document.getElementById('release-meta').textContent = fmt(dict.meta, { tag: l.tag, date: l.date });
+      }
+    }
+
+    document.querySelectorAll('.lang-btn').forEach((btn) => {
+      btn.addEventListener('click', () => applyLang(btn.dataset.lang));
+    });
+
     document.querySelectorAll('.copy-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         const el = document.getElementById(btn.dataset.copy);
         if (!el) return;
         navigator.clipboard.writeText(el.textContent.trim()).then(() => {
-          const prev = btn.textContent;
-          btn.textContent = 'Copiado!';
-          setTimeout(() => (btn.textContent = prev), 1400);
+          const dict = I18N[currentLang];
+          btn.textContent = dict.copied;
+          setTimeout(() => (btn.textContent = dict.copy_btn), 1400);
         });
       });
     });
 
+    applyLang(currentLang);
+
     fetch('releases.json', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
-        if (!data || !data.latest) return;
-        const latest = data.latest;
-        document.getElementById('version-badge').textContent = `${latest.tag} disponível para macOS`;
-        const dmgBtn = document.getElementById('download-dmg');
-        const zipBtn = document.getElementById('download-zip');
-        dmgBtn.href = latest.dmgUrl;
-        dmgBtn.textContent = `Baixar ${latest.tag} (.dmg)`;
-        zipBtn.href = latest.zipUrl;
-        document.getElementById('release-meta').textContent =
-          `Última release: ${latest.tag} (${latest.date}) · macOS 13+ Apple Silicon (arm64) · MIT`;
+        if (!data) return;
+        releaseData = data;
+        applyLang(currentLang);
 
         const list = document.getElementById('changelog-list');
         if (Array.isArray(data.releases) && data.releases.length > 0) {
