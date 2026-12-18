@@ -3,6 +3,10 @@
 Todas as mudanças notáveis do **DS4 Inspector** são registradas neste arquivo.
 O projeto segue versionamento semântico simplificado a partir da release `0.1.0`.
 
+## [0.1.1] - 2026-12-18
+
+- feat: add i18n (en/pt-BR/es), Settings tab, 100% charge notifications, and multilingual docs/site (79fb7bf)
+
 ## [0.1.0] - 2026-12-18
 
 ### Adicionado

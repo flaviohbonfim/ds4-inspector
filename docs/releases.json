@@ -1,22 +1,32 @@
 {
   "repo": "flaviohbonfim/ds4-inspector",
   "latest": {
-    "version": "0.1.0",
-    "tag": "v0.1.0",
+    "version": "0.1.1",
+    "tag": "v0.1.1",
     "date": "2026-12-18",
-    "releaseUrl": "https://github.com/flaviohbonfim/ds4-inspector/releases/tag/v0.1.0",
-    "dmgName": "DS4-Inspector-0.1.0-macos-arm64.dmg",
-    "dmgUrl": "https://github.com/flaviohbonfim/ds4-inspector/releases/download/v0.1.0/DS4-Inspector-0.1.0-macos-arm64.dmg",
-    "zipName": "DS4-Inspector-0.1.0-macos-arm64.zip",
-    "zipUrl": "https://github.com/flaviohbonfim/ds4-inspector/releases/download/v0.1.0/DS4-Inspector-0.1.0-macos-arm64.zip",
+    "releaseUrl": "https://github.com/flaviohbonfim/ds4-inspector/releases/tag/v0.1.1",
+    "dmgName": "DS4-Inspector-0.1.1-macos-arm64.dmg",
+    "dmgUrl": "https://github.com/flaviohbonfim/ds4-inspector/releases/download/v0.1.1/DS4-Inspector-0.1.1-macos-arm64.dmg",
+    "zipName": "DS4-Inspector-0.1.1-macos-arm64.zip",
+    "zipUrl": "https://github.com/flaviohbonfim/ds4-inspector/releases/download/v0.1.1/DS4-Inspector-0.1.1-macos-arm64.zip",
     "notes": [
-      "Primeira release pública do **DS4 Inspector** para macOS (Apple Silicon).",
-      "Backend HID nativo em Rust (`hidapi` / `IOKit`) com fallback automático para `DS4Tool`.",
-      "Bateria real (escala oficial `hid-playstation.c`), previsão de tempo de carregamento, IMU, LED RGB e vibração.",
-      "Interface nativa CPUI 0.4 sem barra de título do macOS, com ícone personalizado e tema escuro/claro."
+      "feat: add i18n (en/pt-BR/es), Settings tab, 100% charge notifications, and multilingual docs/site (79fb7bf)"
     ]
   },
   "releases": [
+    {
+      "version": "0.1.1",
+      "tag": "v0.1.1",
+      "date": "2026-12-18",
+      "releaseUrl": "https://github.com/flaviohbonfim/ds4-inspector/releases/tag/v0.1.1",
+      "dmgName": "DS4-Inspector-0.1.1-macos-arm64.dmg",
+      "dmgUrl": "https://github.com/flaviohbonfim/ds4-inspector/releases/download/v0.1.1/DS4-Inspector-0.1.1-macos-arm64.dmg",
+      "zipName": "DS4-Inspector-0.1.1-macos-arm64.zip",
+      "zipUrl": "https://github.com/flaviohbonfim/ds4-inspector/releases/download/v0.1.1/DS4-Inspector-0.1.1-macos-arm64.zip",
+      "notes": [
+        "feat: add i18n (en/pt-BR/es), Settings tab, 100% charge notifications, and multilingual docs/site (79fb7bf)"
+      ]
+    },
     {
       "version": "0.1.0",
       "tag": "v0.1.0",
